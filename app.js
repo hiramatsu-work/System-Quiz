@@ -56,7 +56,7 @@ function showMark(input,ok){input.readOnly=true;input.classList.add(ok?'good':'b
 form.addEventListener('submit',event=>{
   event.preventDefault();if(graded||quiz.hidden||!order[index])return;
   graded=true;const q=order[index];const j=isCorrect(ja.value,q,'ja'),e=isCorrect(en.value,q,'en');
-  results.push({id:q.id,ja:j,en:e});showMark(ja,j);showMark(en,e);
+  results.push({id:q.id,ja:j,en:e,jaInput:ja.value,enInput:en.value});showMark(ja,j);showMark(en,e);
   const verdict=$('verdict');verdict.textContent=j&&e?'○ 正解！':j||e?'× 不正解（片方正解）':'× 不正解';verdict.className='verdict '+(j&&e?'good':'bad');
   $('correct-ja').textContent=q.ja;$('correct-en').textContent=q.en;$('explanation').textContent=q.explanation;
   $('points').replaceChildren(...q.points.map(p=>{const li=document.createElement('li');li.textContent=p;return li;}));
@@ -65,14 +65,48 @@ form.addEventListener('submit',event=>{
   verdict.focus({preventScroll:true});verdict.scrollIntoView({block:'nearest'});
 });
 function showHome(){quiz.hidden=true;home.hidden=false;window.scrollTo(0,0);$('home-title').focus({preventScroll:true});}
+// 直近セットの間違えた問題を、入力した内容と正解の対比で振り返る。
+function element(tag,className,text){
+  const node=document.createElement(tag);
+  if(className)node.className=className;
+  if(text!==undefined)node.textContent=text;
+  return node;
+}
+function reviewField(label,value,correct,ok){
+  const field=element('div','review-field');
+  const heading=element('div','review-field-heading');
+  heading.append(element('span','',label),element('span','review-mark '+(ok?'good':'bad'),ok?'○ 正解':(value.trim()?'× 不正解':'× 未解答')));
+  const pair=element('dl','review-pair');
+  pair.append(element('dt','','あなたの解答'),element('dd',ok?'good':'bad',value.trim()?value:'（未入力）'),element('dt','','正解'),element('dd','review-correct',correct));
+  field.append(heading,pair);return field;
+}
+function buildReview(missed){
+  const section=element('section','review-section');
+  const title=element('h2','review-title','間違えた問題の振り返り');
+  title.id='review-title';section.setAttribute('aria-labelledby',title.id);
+  section.append(element('p','eyebrow','REVIEW / 復習'),title,element('p','small muted',`${missed.length}問を復習しましょう。入力した解答と正解を見比べて、解説を確認できます。`));
+  for(const r of missed){
+    const q=QUESTIONS.find(item=>item.id===r.id);
+    const card=element('article','review-card');
+    const header=element('div','review-card-header');
+    header.append(element('h3','review-number',r.id),element('span','review-status',r.ja||r.en?'片方正解':'両方不正解'));
+    card.append(header,reviewField('日本語タイトル',r.jaInput,q.ja,r.ja),reviewField('英語タイトル',r.enInput,q.en,r.en));
+    const explanation=element('div','review-explanation');
+    const list=element('ul','');
+    for(const point of q.points)list.append(element('li','',point));
+    explanation.append(element('h4','','Systemの解説'),element('p','',q.explanation),list);
+    card.append(explanation);section.append(card);
+  }
+  return section;
+}
 function finish(){
   const complete=results.filter(r=>r.ja&&r.en).length,j=results.filter(r=>r.ja).length,e=results.filter(r=>r.en).length;
   const last=$('last');last.replaceChildren();
   const label=document.createElement('p');label.className='eyebrow';label.textContent='LAST RESULT / 今回の結果';
   const score=document.createElement('p');const strong=document.createElement('strong');strong.textContent=`${complete} / 8`;score.append(strong,document.createTextNode(' 問 両方正解'));
   const details=document.createElement('p');details.textContent=`日本語 ${j}/8　英語 ${e}/8`;
-  const review=document.createElement('p');review.className='small muted';const missed=results.filter(r=>!r.ja||!r.en).map(r=>r.id).sort();review.textContent=missed.length?`復習する番号：${missed.join('、')}`:'全問正解です！';
-  last.append(label,score,details,review);last.hidden=false;showHome();
+  const review=document.createElement('p');review.className='small muted';const missed=results.filter(r=>!r.ja||!r.en).sort((a,b)=>a.id.localeCompare(b.id));review.textContent=missed.length?`復習する番号：${missed.map(r=>r.id).join('、')}`:'全問正解です！';
+  last.append(label,score,details,review);if(missed.length)last.append(buildReview(missed));last.hidden=false;showHome();
 }
 $('start').addEventListener('click',start);
 $('next').addEventListener('click',()=>{if(!graded)return;if(index+1===order.length){graded=false;finish();}else{index++;renderQuestion();}});
