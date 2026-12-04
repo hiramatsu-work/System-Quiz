@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101c2e">
 <title>System Quiz | 8 Steps</title>
-<link rel="stylesheet" href="style.css?v=1.0.3">
-<script src="app.js?v=1.0.3" defer></script>
+<link rel="stylesheet" href="style.css?v=1.1.0">
+<script src="app.js?v=1.1.0" defer></script>
 </head>
 <body>
 <main class="shell">
@@ -19,18 +19,23 @@
     <button type="button" id="start" class="primary">クイズを開始 <span aria-hidden="true">→</span></button>
     <p class="muted small center">8-1〜8-8が重複なく出題されます。</p>
     <div id="last" class="last" hidden aria-live="polite"></div>
+    <section class="history-section" aria-labelledby="history-title">
+      <div class="history-heading"><div><p class="eyebrow">HISTORY / 学習履歴</p><h2 id="history-title">学習履歴</h2></div><button type="button" class="plain" id="clear-history" hidden>履歴を削除</button></div>
+      <p id="storage-notice" class="small muted" role="status"></p><div id="history-list"></div>
+    </section>
   </section>
   <section id="quiz" class="panel quiz" hidden aria-labelledby="question-number">
     <div class="quiz-top"><span id="progress-label" class="eyebrow">QUESTION 01 / 08</span><button type="button" class="plain" id="quit">トップへ</button></div>
     <div id="progress" class="progress" role="progressbar" aria-label="解答済みの問題数" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><div id="progress-fill"></div></div>
     <div class="prompt"><p class="muted">この番号のSystemは？</p><h1 id="question-number" tabindex="-1">8-1</h1><p class="small muted">日本語と英語のタイトルを入力してください。</p></div>
     <form id="answer-form" novalidate>
-      <div class="field"><label for="ja">日本語タイトル <span>JA</span></label><input id="ja" type="text" placeholder="日本語タイトルを入力" autocomplete="off" spellcheck="false" lang="ja"><div id="ja-mark" class="mark" hidden></div></div>
-      <div class="field"><label for="en">英語タイトル <span>EN</span></label><input id="en" type="text" placeholder="英語タイトルを入力" autocomplete="off" autocapitalize="off" spellcheck="false" lang="en"><div id="en-mark" class="mark" hidden></div></div>
+      <div class="field"><label for="ja">日本語タイトル <span>JA</span></label><input id="ja" type="text" maxlength="300" placeholder="日本語タイトルを入力" autocomplete="off" spellcheck="false" lang="ja"><div id="ja-mark" class="mark" hidden></div></div>
+      <div class="field"><label for="en">英語タイトル <span>EN</span></label><input id="en" type="text" maxlength="300" placeholder="英語タイトルを入力" autocomplete="off" autocapitalize="off" spellcheck="false" lang="en"><div id="en-mark" class="mark" hidden></div></div>
       <button class="primary" id="submit" type="submit">解答する</button>
     </form>
     <section id="feedback" class="feedback" hidden aria-live="polite" aria-labelledby="verdict">
       <div id="verdict" class="verdict" tabindex="-1"></div>
+      <div id="answer-diff" class="answer-diff" hidden></div>
       <p class="eyebrow">CORRECT ANSWER</p><h2 id="correct-ja"></h2><p id="correct-en" class="english"></p>
       <div class="explanation"><h3>Systemの解説</h3><p id="explanation"></p><ul id="points"></ul></div>
       <button type="button" id="next" class="primary">次の問題へ <span aria-hidden="true">→</span></button>
@@ -38,6 +43,6 @@
   </section>
   <footer>System / 8 Steps · 記述式トレーニング</footer>
 </main>
-<!-- System Quiz v1.0.3 -->
+<!-- System Quiz v1.1.0 -->
 </body>
 </html>

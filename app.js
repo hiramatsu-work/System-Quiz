@@ -41,15 +41,32 @@ function shuffle(items){
 }
 const $ = id => document.getElementById(id);
 const home=$('home'), quiz=$('quiz'), form=$('answer-form'), ja=$('ja'), en=$('en');
-let order=[],index=0,results=[],graded=false;
-function progress(n){$('progress').setAttribute('aria-valuenow',String(n));$('progress-fill').style.width=`${n/QUESTIONS.length*100}%`;}
-function start(){order=shuffle(QUESTIONS);index=0;results=[];home.hidden=true;quiz.hidden=false;renderQuestion();}
+let order=[],index=0,results=[],graded=false,mode='normal';
+const STORAGE_KEY='system-quiz.history.v1', MAX_HISTORY=100;
+let history=[], storageAvailable=true;
+function loadHistory(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return;
+    const parsed=JSON.parse(raw);if(!Array.isArray(parsed))throw new Error('Invalid history');
+    history=parsed.filter(s=>s && ['normal','retry'].includes(s.mode) && typeof s.date==='string' && Number.isFinite(Date.parse(s.date)) && Array.isArray(s.results) && s.results.length>=1 && s.results.length<=QUESTIONS.length && (s.mode!=='normal'||s.results.length===QUESTIONS.length) && new Set(s.results.map(r=>r?.id)).size===s.results.length && s.results.every(r=>r&&QUESTIONS.some(q=>q.id===r.id)&&typeof r.ja==='boolean'&&typeof r.en==='boolean'&&typeof r.jaInput==='string'&&typeof r.enInput==='string')).slice(0,MAX_HISTORY).map(s=>({...s,results:s.results.map(r=>({...r,jaInput:r.jaInput.slice(0,300),enInput:r.enInput.slice(0,300)}))}));
+  }catch{storageAvailable=false;}
+}
+function saveHistory(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(history));storageAvailable=true;}catch{storageAvailable=false;}}
+function missedOf(s){return s.results.filter(r=>!r.ja||!r.en).sort((a,b)=>a.id.localeCompare(b.id));}
+function counts(s){const r=s.results;return {n:r.length,both:r.filter(x=>x.ja&&x.en).length,j:r.filter(x=>x.ja).length,e:r.filter(x=>x.en).length};}
+function modeLabel(m){return m==='retry'?'苦手問題':'通常クイズ';}
+
+function progress(n){$('progress').setAttribute('aria-valuenow',String(n));$('progress-fill').style.width=`${n/order.length*100}%`;}
+function start(items=QUESTIONS,kind='normal'){
+  if(!items.length)return;order=shuffle(items);mode=kind;index=0;results=[];home.hidden=true;quiz.hidden=false;
+  $('progress').setAttribute('aria-valuemax',String(order.length));renderQuestion();
+}
 function renderQuestion(){
   graded=false;form.reset();
-  $('progress-label').textContent=`QUESTION ${String(index+1).padStart(2,'0')} / ${String(order.length).padStart(2,'0')}`;
+  $('progress-label').textContent=`${mode==='retry'?'RETRY':'QUESTION'} ${String(index+1).padStart(2,'0')} / ${String(order.length).padStart(2,'0')}`;
   $('question-number').textContent=order[index].id;progress(index);
   for(const input of [ja,en]){input.readOnly=false;input.classList.remove('good','bad');const mark=$(input.id+'-mark');mark.hidden=true;mark.textContent='';mark.className='mark';}
-  $('feedback').hidden=true;$('submit').hidden=false;$('submit').disabled=false;
+  $('answer-diff').hidden=true;$('answer-diff').replaceChildren();$('feedback').hidden=true;$('submit').hidden=false;$('submit').disabled=false;
   window.scrollTo(0,0);$('question-number').focus({preventScroll:true});
 }
 function showMark(input,ok){input.readOnly=true;input.classList.add(ok?'good':'bad');const mark=$(input.id+'-mark');mark.classList.add(ok?'good':'bad');mark.textContent=ok?'○ 正解':(input.value.trim()?'× 不正解':'× 未解答');mark.hidden=false;}
@@ -60,6 +77,10 @@ form.addEventListener('submit',event=>{
   const verdict=$('verdict');verdict.textContent=j&&e?'○ 正解！':j||e?'× 不正解（片方正解）':'× 不正解';verdict.className='verdict '+(j&&e?'good':'bad');
   $('correct-ja').textContent=q.ja;$('correct-en').textContent=q.en;$('explanation').textContent=q.explanation;
   $('points').replaceChildren(...q.points.map(p=>{const li=document.createElement('li');li.textContent=p;return li;}));
+  const diff=$('answer-diff');diff.replaceChildren();
+  if(!j)diff.append(reviewField('日本語タイトル',ja.value,q.ja,false,'ja'));
+  if(!e)diff.append(reviewField('英語タイトル',en.value,q.en,false,'en'));
+  diff.hidden=j&&e;
   $('submit').disabled=true;$('submit').hidden=true;progress(index+1);$('feedback').hidden=false;
   $('next').textContent=index===order.length-1?'トップに戻る':'次の問題へ →';
   verdict.focus({preventScroll:true});verdict.scrollIntoView({block:'nearest'});
@@ -72,25 +93,43 @@ function element(tag,className,text){
   if(text!==undefined)node.textContent=text;
   return node;
 }
-function reviewField(label,value,correct,ok){
-  const field=element('div','review-field');
-  const heading=element('div','review-field-heading');
+// 単語・文字単位で標準表記との差を比較（採点には影響しない）。
+function diffTokens(value,language){
+  const re=language==='en'?/you\s+are\b|[\p{L}\p{N}]+(?:['’‘ʼ`´][\p{L}\p{N}]+)*/giu:/[\s\p{P}]+|[\p{Script=Latin}\p{N}]+|./gu;
+  const tokens=[];let end=0;
+  for(const m of value.matchAll(re)){
+    if(m.index>end)tokens.push({raw:value.slice(end,m.index),key:''});
+    tokens.push({raw:m[0],key:normalize(m[0],language)});end=m.index+m[0].length;
+  }
+  if(end<value.length)tokens.push({raw:value.slice(end),key:''});return tokens;
+}
+function diffMatches(left,right,language){
+  const a=diffTokens(left,language),b=diffTokens(right,language),aa=a.filter(t=>t.key),bb=b.filter(t=>t.key);
+  const dp=Array.from({length:aa.length+1},()=>new Uint16Array(bb.length+1));
+  for(let i=aa.length-1;i>=0;i--)for(let j=bb.length-1;j>=0;j--)dp[i][j]=aa[i].key===bb[j].key?1+dp[i+1][j+1]:Math.max(dp[i+1][j],dp[i][j+1]);
+  let i=0,j=0;while(i<aa.length&&j<bb.length){if(aa[i].key===bb[j].key){aa[i++].same=true;bb[j++].same=true;}else if(dp[i+1][j]>=dp[i][j+1])i++;else j++;}return [a,b];
+}
+function appendDiff(node,tokens,kind){for(const t of tokens){if(t.key&&!t.same)node.append(element('mark','diff-'+kind,t.raw));else node.append(document.createTextNode(t.raw));}}
+function reviewField(label,value,correct,ok,language){
+  const field=element('div','review-field'),heading=element('div','review-field-heading');
   heading.append(element('span','',label),element('span','review-mark '+(ok?'good':'bad'),ok?'○ 正解':(value.trim()?'× 不正解':'× 未解答')));
-  const pair=element('dl','review-pair');
-  pair.append(element('dt','','あなたの解答'),element('dd',ok?'good':'bad',value.trim()?value:'（未入力）'),element('dt','','正解'),element('dd','review-correct',correct));
-  field.append(heading,pair);return field;
+  const pair=element('dl','review-pair'),given=element('dd',ok?'good':'diff-answer'),expected=element('dd','review-correct');
+  if(ok){given.textContent=value;expected.textContent=correct;}
+  else if(!value.trim()){given.textContent='（未入力）';given.className='bad';expected.textContent=correct;}
+  else{const [a,b]=diffMatches(value,correct,language);appendDiff(given,a,'wrong');appendDiff(expected,b,'right');}
+  pair.append(element('dt','','あなたの解答'),given,element('dt','','正解'),expected);field.append(heading,pair);return field;
 }
 function buildReview(missed){
   const section=element('section','review-section');
   const title=element('h2','review-title','間違えた問題の振り返り');
-  title.id='review-title';section.setAttribute('aria-labelledby',title.id);
+  section.setAttribute('aria-label','間違えた問題の振り返り');
   section.append(element('p','eyebrow','REVIEW / 復習'),title,element('p','small muted',`${missed.length}問を復習しましょう。入力した解答と正解を見比べて、解説を確認できます。`));
   for(const r of missed){
     const q=QUESTIONS.find(item=>item.id===r.id);
     const card=element('article','review-card');
     const header=element('div','review-card-header');
     header.append(element('h3','review-number',r.id),element('span','review-status',r.ja||r.en?'片方正解':'両方不正解'));
-    card.append(header,reviewField('日本語タイトル',r.jaInput,q.ja,r.ja),reviewField('英語タイトル',r.enInput,q.en,r.en));
+    card.append(header,reviewField('日本語タイトル',r.jaInput,q.ja,r.ja,'ja'),reviewField('英語タイトル',r.enInput,q.en,r.en,'en'));
     const explanation=element('div','review-explanation');
     const list=element('ul','');
     for(const point of q.points)list.append(element('li','',point));
@@ -99,16 +138,28 @@ function buildReview(missed){
   }
   return section;
 }
-function finish(){
-  const complete=results.filter(r=>r.ja&&r.en).length,j=results.filter(r=>r.ja).length,e=results.filter(r=>r.en).length;
-  const last=$('last');last.replaceChildren();
-  const label=document.createElement('p');label.className='eyebrow';label.textContent='LAST RESULT / 今回の結果';
-  const score=document.createElement('p');const strong=document.createElement('strong');strong.textContent=`${complete} / 8`;score.append(strong,document.createTextNode(' 問 両方正解'));
-  const details=document.createElement('p');details.textContent=`日本語 ${j}/8　英語 ${e}/8`;
-  const review=document.createElement('p');review.className='small muted';const missed=results.filter(r=>!r.ja||!r.en).sort((a,b)=>a.id.localeCompare(b.id));review.textContent=missed.length?`復習する番号：${missed.map(r=>r.id).join('、')}`:'全問正解です！';
-  last.append(label,score,details,review);if(missed.length)last.append(buildReview(missed));last.hidden=false;showHome();
+function renderLast(session){
+  const last=$('last');last.replaceChildren();last.hidden=!session;if(!session)return;
+  const {n,both,j,e}=counts(session),missed=missedOf(session);
+  const score=element('p','');score.append(element('strong','',`${both} / ${n}`),document.createTextNode(' 問 両方正解'));
+  last.append(element('p','eyebrow','LAST RESULT / 今回の結果'),element('p','small muted',modeLabel(session.mode)),score,element('p','',`日本語 ${j}/${n}　英語 ${e}/${n}`),element('p','small muted',missed.length?`復習する番号：${missed.map(r=>r.id).join('、')}`:'全問正解です！'));
+  if(missed.length){const retry=element('button','secondary retry-button',`苦手問題だけ再出題（${missed.length}問） →`);retry.type='button';retry.addEventListener('click',()=>start(QUESTIONS.filter(q=>missed.some(r=>r.id===q.id)),'retry'));last.append(retry,buildReview(missed));}
 }
-$('start').addEventListener('click',start);
+function renderHistory(){
+  const list=$('history-list');list.replaceChildren();$('storage-notice').textContent=storageAvailable?'履歴はこのブラウザに最新100セットまで保存されます。':'履歴を読み込み・保存できませんでした。現在の履歴は画面内でのみ利用できます。';$('clear-history').hidden=!history.length;
+  if(!history.length){list.append(element('p','small muted','まだ学習履歴はありません。クイズを1セット完了すると記録されます。'));return;}
+  const normal=history.filter(s=>s.mode==='normal'),summary=element('div','history-summary');
+  for(const [v,l] of [[normal.length+'回','通常クイズ'],[(history.length-normal.length)+'回','苦手問題'],[normal.length?Math.round(normal.reduce((a,s)=>a+counts(s).both,0)/(normal.length*QUESTIONS.length)*100)+'%':'—','通常の正答率']]){const item=element('div','');item.append(element('b','',v),element('span','',l));summary.append(item);}
+  list.append(summary);const entries=element('div','history-entries');
+  history.forEach(s=>{const {n,both,j,e}=counts(s),missed=missedOf(s),row=element('details','history-entry'),head=element('summary','history-row'),info=element('div','history-info');
+    info.append(element('span','',modeLabel(s.mode)),element('small','',new Date(s.date).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})));head.append(info,element('b','',`${both} / ${n}`));row.append(head);
+    row.addEventListener('toggle',()=>{if(row.open&&!row.querySelector('.history-body')){const body=element('div','history-body');body.append(element('p','small muted',`日本語 ${j}/${n}　英語 ${e}/${n}`));if(missed.length)body.append(buildReview(missed));else body.append(element('p','small good','全問正解です！'));row.append(body);}});entries.append(row);
+  });list.append(entries);
+}
+function finish(){const session={date:new Date().toISOString(),mode,results:results.map(r=>({...r}))};history=[session,...history].slice(0,MAX_HISTORY);saveHistory();renderLast(session);renderHistory();showHome();}
+$('start').addEventListener('click',()=>start());
+$('clear-history').addEventListener('click',()=>{if(!window.confirm('このブラウザに保存した学習履歴をすべて削除しますか？'))return;history=[];saveHistory();renderLast(null);renderHistory();});
+loadHistory();renderLast(history[0]);renderHistory();
 $('next').addEventListener('click',()=>{if(!graded)return;if(index+1===order.length){graded=false;finish();}else{index++;renderQuestion();}});
 $('quit').addEventListener('click',()=>{if(window.confirm('途中の解答を破棄してトップに戻りますか？')){graded=false;showHome();}});
 // 日本語入力の変換確定時に誤って送信しないようにする。
