@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101c2e">
 <title>System Quiz | 8 Steps</title>
-<link rel="stylesheet" href="style.css?v=1.1.0">
-<script src="app.js?v=1.1.0" defer></script>
+<link rel="stylesheet" href="style.css?v=1.2.0">
+<script src="app.js?v=1.2.0" defer></script>
 </head>
 <body>
 <main class="shell">
@@ -14,10 +14,15 @@
   <section id="home" class="panel home" aria-labelledby="home-title">
     <p class="eyebrow">RECALL TRAINING</p>
     <h1 id="home-title" tabindex="-1">8 Stepsを<br>自分のものに。</h1>
-    <p class="intro">番号から日本語・英語のタイトルを思い出し、解説で理解を深める記述式トレーニング。</p>
-    <div class="stats"><div><strong>8問</strong><span>1セット</span></div><div><strong>2つ</strong><span>解答欄</span></div><div><strong>Random</strong><span>出題順</span></div></div>
-    <button type="button" id="start" class="primary">クイズを開始 <span aria-hidden="true">→</span></button>
-    <p class="muted small center">8-1〜8-8が重複なく出題されます。</p>
+    <p class="intro">タイトルを覚え、内容を理解する。自分に合ったモードで8 Stepsを学習しましょう。</p>
+    <section class="mode-section" aria-labelledby="mode-title">
+      <p class="eyebrow">TRAINING MODE / 学習モード</p><h2 id="mode-title">学習モードを選択</h2>
+      <button type="button" id="start" class="mode-card mode-main"><span class="mode-icon" aria-hidden="true">01</span><span class="mode-copy"><small>TITLE RECALL</small><b>タイトル暗記</b><span>番号から日本語・英語タイトルを回答</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
+      <button type="button" id="start-reverse" class="mode-card"><span class="mode-icon" aria-hidden="true">02</span><span class="mode-copy"><small>REVERSE RECALL</small><b>逆引き暗記</b><span>日本語または英語タイトルから番号を回答</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
+      <button type="button" id="start-understanding" class="mode-card"><span class="mode-icon" aria-hidden="true">03</span><span class="mode-copy"><small>UNDERSTANDING</small><b>内容理解</b><span>重要な考え方を記述し、模範解答で自己採点</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
+      <button type="button" id="open-library" class="mode-card"><span class="mode-icon" aria-hidden="true">04</span><span class="mode-copy"><small>STUDY LIBRARY</small><b>学習資料一覧</b><span>8 Stepsのタイトル・解説・重要ポイント</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
+      <p class="small muted">各クイズは1セット8問、ランダム出題。</p>
+    </section>
     <div id="last" class="last" hidden aria-live="polite"></div>
     <section class="history-section" aria-labelledby="history-title">
       <div class="history-heading"><div><p class="eyebrow">HISTORY / 学習履歴</p><h2 id="history-title">学習履歴</h2></div><button type="button" class="plain" id="clear-history" hidden>履歴を削除</button></div>
@@ -41,8 +46,20 @@
       <button type="button" id="next" class="primary">次の問題へ <span aria-hidden="true">→</span></button>
     </section>
   </section>
+  <section id="extra-quiz" class="panel quiz extra-quiz" hidden aria-labelledby="extra-title">
+    <div class="quiz-top"><span id="extra-progress-label" class="eyebrow"></span><button type="button" class="plain" id="extra-quit">トップへ</button></div>
+    <div id="extra-progress" class="progress" role="progressbar" aria-label="解答済みの問題数" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><div id="extra-progress-fill"></div></div>
+    <div class="extra-prompt"><p id="extra-mode-label" class="eyebrow"></p><h1 id="extra-title" tabindex="-1"></h1><p id="extra-subtitle" class="muted"></p></div>
+    <form id="extra-form" novalidate>
+      <div class="field" id="reverse-field"><label for="reverse-input">Systemの番号</label><input id="reverse-input" type="text" maxlength="40" autocomplete="off" placeholder="例：8-1 または 1"></div>
+      <div class="field" id="understanding-field" hidden><label for="understanding-input">あなたの解答</label><textarea id="understanding-input" rows="4" maxlength="1500" placeholder="覚えている内容を自分の言葉で入力"></textarea></div>
+      <button type="submit" class="primary" id="extra-submit">解答する</button>
+    </form>
+    <section id="extra-feedback" class="feedback" hidden aria-live="polite"><div id="extra-verdict" class="verdict" tabindex="-1"></div><div id="extra-answer"></div><div id="extra-self-grade" hidden><p class="small muted">模範解答と比較して、重要なポイントを説明できていたか判断してください。</p><div class="grade-actions"><button type="button" class="secondary" id="grade-correct">○ 正解</button><button type="button" class="secondary grade-wrong" id="grade-wrong">× 不正解・要復習</button></div></div><button type="button" class="primary" id="extra-next" hidden>次の問題へ →</button></section>
+  </section>
+  <section id="library" class="panel" hidden aria-labelledby="library-title"><div class="quiz-top"><p class="eyebrow">STUDY LIBRARY</p><button type="button" id="library-back" class="plain">トップへ</button></div><h1 id="library-title" tabindex="-1">学習資料一覧</h1><p class="intro">各項目を開いて、タイトルと重要ポイントを確認できます。</p><div id="library-list"></div></section>
   <footer>System / 8 Steps · 記述式トレーニング</footer>
 </main>
-<!-- System Quiz v1.1.0 -->
+<!-- System Quiz v1.2.0 -->
 </body>
 </html>

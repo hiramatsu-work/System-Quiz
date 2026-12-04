@@ -48,13 +48,13 @@ function loadHistory(){
   try{
     const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return;
     const parsed=JSON.parse(raw);if(!Array.isArray(parsed))throw new Error('Invalid history');
-    history=parsed.filter(s=>s && ['normal','retry'].includes(s.mode) && typeof s.date==='string' && Number.isFinite(Date.parse(s.date)) && Array.isArray(s.results) && s.results.length>=1 && s.results.length<=QUESTIONS.length && (s.mode!=='normal'||s.results.length===QUESTIONS.length) && new Set(s.results.map(r=>r?.id)).size===s.results.length && s.results.every(r=>r&&QUESTIONS.some(q=>q.id===r.id)&&typeof r.ja==='boolean'&&typeof r.en==='boolean'&&typeof r.jaInput==='string'&&typeof r.enInput==='string')).slice(0,MAX_HISTORY).map(s=>({...s,results:s.results.map(r=>({...r,jaInput:r.jaInput.slice(0,300),enInput:r.enInput.slice(0,300)}))}));
+    history=parsed.filter(validSession).slice(0,MAX_HISTORY).map(s=>({...s,results:s.results.map(r=>isTitleMode(s.mode)?({...r,jaInput:r.jaInput.slice(0,300),enInput:r.enInput.slice(0,300)}):({...r,input:r.input.slice(0,1500)}))}));
   }catch{storageAvailable=false;}
 }
 function saveHistory(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(history));storageAvailable=true;}catch{storageAvailable=false;}}
-function missedOf(s){return s.results.filter(r=>!r.ja||!r.en).sort((a,b)=>a.id.localeCompare(b.id));}
-function counts(s){const r=s.results;return {n:r.length,both:r.filter(x=>x.ja&&x.en).length,j:r.filter(x=>x.ja).length,e:r.filter(x=>x.en).length};}
-function modeLabel(m){return m==='retry'?'苦手問題':'通常クイズ';}
+function missedOf(s){return s.results.filter(r=>isTitleMode(s.mode)?!r.ja||!r.en:!r.ok).sort((a,b)=>a.id.localeCompare(b.id));}
+function counts(s){const r=s.results;if(!isTitleMode(s.mode))return {n:r.length,both:r.filter(x=>x.ok).length};return {n:r.length,both:r.filter(x=>x.ja&&x.en).length,j:r.filter(x=>x.ja).length,e:r.filter(x=>x.en).length};}
+function modeLabel(m){return ({normal:'タイトル暗記',retry:'タイトル暗記・苦手問題',reverse:'逆引き暗記',understanding:'内容理解（自己採点）','reverse-retry':'逆引き・苦手問題','understanding-retry':'内容理解・苦手問題（自己採点）'})[m];}
 
 function progress(n){$('progress').setAttribute('aria-valuenow',String(n));$('progress-fill').style.width=`${n/order.length*100}%`;}
 function start(items=QUESTIONS,kind='normal'){
@@ -85,7 +85,7 @@ form.addEventListener('submit',event=>{
   $('next').textContent=index===order.length-1?'トップに戻る':'次の問題へ →';
   verdict.focus({preventScroll:true});verdict.scrollIntoView({block:'nearest'});
 });
-function showHome(){quiz.hidden=true;home.hidden=false;window.scrollTo(0,0);$('home-title').focus({preventScroll:true});}
+function showHome(){quiz.hidden=true;$('extra-quiz').hidden=true;$('library').hidden=true;home.hidden=false;window.scrollTo(0,0);$('home-title').focus({preventScroll:true});}
 // 直近セットの間違えた問題を、入力した内容と正解の対比で振り返る。
 function element(tag,className,text){
   const node=document.createElement(tag);
@@ -139,6 +139,7 @@ function buildReview(missed){
   return section;
 }
 function renderLast(session){
+  if(session&&!isTitleMode(session.mode)){renderExtraLast(session);return;}
   const last=$('last');last.replaceChildren();last.hidden=!session;if(!session)return;
   const {n,both,j,e}=counts(session),missed=missedOf(session);
   const score=element('p','');score.append(element('strong','',`${both} / ${n}`),document.createTextNode(' 問 両方正解'));
@@ -149,18 +150,106 @@ function renderHistory(){
   const list=$('history-list');list.replaceChildren();$('storage-notice').textContent=storageAvailable?'履歴はこのブラウザに最新100セットまで保存されます。':'履歴を読み込み・保存できませんでした。現在の履歴は画面内でのみ利用できます。';$('clear-history').hidden=!history.length;
   if(!history.length){list.append(element('p','small muted','まだ学習履歴はありません。クイズを1セット完了すると記録されます。'));return;}
   const normal=history.filter(s=>s.mode==='normal'),summary=element('div','history-summary');
-  for(const [v,l] of [[normal.length+'回','通常クイズ'],[(history.length-normal.length)+'回','苦手問題'],[normal.length?Math.round(normal.reduce((a,s)=>a+counts(s).both,0)/(normal.length*QUESTIONS.length)*100)+'%':'—','通常の正答率']]){const item=element('div','');item.append(element('b','',v),element('span','',l));summary.append(item);}
+  for(const [v,l] of [[normal.length+'回','タイトル暗記'],[history.filter(s=>s.mode==='retry').length+'回','タイトル苦手'],[normal.length?Math.round(normal.reduce((a,s)=>a+counts(s).both,0)/(normal.length*QUESTIONS.length)*100)+'%':'—','タイトル正答率']]){const item=element('div','');item.append(element('b','',v),element('span','',l));summary.append(item);}
   list.append(summary);const entries=element('div','history-entries');
   history.forEach(s=>{const {n,both,j,e}=counts(s),missed=missedOf(s),row=element('details','history-entry'),head=element('summary','history-row'),info=element('div','history-info');
     info.append(element('span','',modeLabel(s.mode)),element('small','',new Date(s.date).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})));head.append(info,element('b','',`${both} / ${n}`));row.append(head);
-    row.addEventListener('toggle',()=>{if(row.open&&!row.querySelector('.history-body')){const body=element('div','history-body');body.append(element('p','small muted',`日本語 ${j}/${n}　英語 ${e}/${n}`));if(missed.length)body.append(buildReview(missed));else body.append(element('p','small good','全問正解です！'));row.append(body);}});entries.append(row);
+    row.addEventListener('toggle',()=>{if(row.open&&!row.querySelector('.history-body')){const body=element('div','history-body');body.append(element('p','small muted',isTitleMode(s.mode)?`日本語 ${j}/${n}　英語 ${e}/${n}`:`${both}/${n}問 正解${s.mode.startsWith('understanding')?'（自己採点）':''}`));if(missed.length)body.append(isTitleMode(s.mode)?buildReview(missed):buildExtraReview(s));else body.append(element('p','small good','全問正解です！'));row.append(body);}});entries.append(row);
   });list.append(entries);
 }
-function finish(){const session={date:new Date().toISOString(),mode,results:results.map(r=>({...r}))};history=[session,...history].slice(0,MAX_HISTORY);saveHistory();renderLast(session);renderHistory();showHome();}
+function finish(){recordSession({date:new Date().toISOString(),mode,results:results.map(r=>({...r}))});}
+function recordSession(session){history=[session,...history].slice(0,MAX_HISTORY);saveHistory();renderLast(session);renderHistory();showHome();}
 $('start').addEventListener('click',()=>start());
 $('clear-history').addEventListener('click',()=>{if(!window.confirm('このブラウザに保存した学習履歴をすべて削除しますか？'))return;history=[];saveHistory();renderLast(null);renderHistory();});
-loadHistory();renderLast(history[0]);renderHistory();
+// Initialization is at the end of this file.
 $('next').addEventListener('click',()=>{if(!graded)return;if(index+1===order.length){graded=false;finish();}else{index++;renderQuestion();}});
 $('quit').addEventListener('click',()=>{if(window.confirm('途中の解答を破棄してトップに戻りますか？')){graded=false;showHome();}});
 // 日本語入力の変換確定時に誤って送信しないようにする。
 form.addEventListener('keydown',event=>{if(event.key==='Enter'&&(event.isComposing||event.keyCode===229))event.preventDefault();});
+
+// v1.2.0: 内容理解は研修ノート・8 Steps文字起こしをもとにした自己採点式。
+const CONTENT = {
+ '8-1': [
+ ['attitude','SystemにおけるAttitudeの重要な意味は？','姿勢・態度に加えて、物事の「捉え方」。','同じ出来事にもポジティブとネガティブの側面がある。'],
+ ['water','コップに水が半分ある例で伝えたいことは？','「まだ半分ある」と「もう半分しかない」。事実は同じでも捉え方は異なる。','捉え方が変われば判断や行動も変わる。'],
+ ['no','Noを成長体験にするにはどう考える？','なぜNoだったか、次はどう改善するかを考える。','Noをそのまま失敗で終わらせず、学びに変える。']],
+ '8-2': [
+ ['trust','時間厳守は何につながる？','信用・信頼。','約束した時間を守ることは信頼の積み重ねになる。'],
+ ['host','HostとGuestの違いは？','動き始める時間。Hostは開始時刻までに準備を済ませるため、前から動く。','開始時刻から逆算する。'],
+ ['ownership','時間厳守から身につけたい意識は？','当事者意識。自分の成長や仕事のために自分から準備し、行動する。','Guest意識からHost意識へ。']],
+ '8-3': [
+ ['two','準備にはどのような2種類がある？','目に見える準備と目に見えない準備。','PC・スクリプトなどと、Attitude・目標・体調・案件知識など。'],
+ ['confidence','準備を完璧にすることで何につながる？','自信につながり、ネガティブなことにもポジティブに対処しやすくなる。','道具と心構えの両方を整える。'],
+ ['goodbye','No Buy, Good Byeとは？','買わない人にも良いさよならを。Noでも話を聞いてくれたことに感謝する。','YesだけでなくNoの準備もする。']],
+ '8-4': [
+ ['formula','結果を出すための方程式は？','結果＝集中＋目標設定。','数字・学び・成長を結果として持ち帰る。'],
+ ['pace','ペースセットとは何か？','1日をフェーズごとに区切って目標設定をする方法。','各フェーズの目標に集中し、前の未達をそのまま上乗せしない。'],
+ ['powers','ペースセットに必要な2つの力は？','逆算する力（目標をどうしたら達成できるか）と、あきらめない力（×を○に変える力）。','Ownerの日付からManager、Leader、今日の行動へ逆算する。']],
+ '8-5': [
+ ['bias','先入観を持つと何を失う？','チャンスを失う。','任された領域を先入観だけで選別しない。'],
+ ['sales','セールスマンと経営者の考え方の違いは？','セールスマン：商品・リスト・Yesにこだわる。経営者：どうやったら売れるかを考え、喜んでもらえるお客様を探し、Noをもらってもトライする精神を持つ。','商品の特徴を理解し、必要とする相手へ正しく届ける。'],
+ ['pioneer','このSystemでは経営者を何と表現する？','先駆者、パイオニア。','先入観を持たず、可能性を探して行動する。']],
+ '8-6': [
+ ['speed','ネガティブになったときに大事なことは？','ネガティブになるのはOK。ポジティブに切り替える早さが大事。','理性を保ち、自分のあり方を変えない。'],
+ ['detox','デトックスとは何のために行う？','息抜きなどでネガティブを排出し、気持ちを切り替えるため。','自分に合った方法を持つ。'],
+ ['spread','ネガティブを引きずると自分や周囲にどう影響する？','ネガティブはネガティブしか生まない（周りに対しても、自分に対しても）。','上の立場になるほど周囲への影響も考える。']],
+ '8-7': [
+ ['vision','人は何についてくる？','方向性（Vision）についてくる。','自分がどこに向かうのかを明確にする。'],
+ ['dream','このSystemでの「夢」の定義は？','夢＝職業 × ／ なりたいイメージ ○。','5年後のなりたい自分・なりたくない自分を考える。'],
+ ['owner','Ownerになることは何のための手段？','なりたい自分になるための手段、なりたくない自分にならないための手段。','お金・時間を得ることと自分のVisionをつなげて考える。']],
+ '8-8': [
+ ['focus','自己管理では何にフォーカスする？','できないことではなく、できることにフォーカスする。','Attitude・ペースセット・報連相・コール数など。'],
+ ['arrow','「常に自分に矢印を向ける」とはどういう意味？','自責の念。自分を責めるのではなく、自分が管理・改善できることを考える。','外的要因だけに目を向けず、自分の次の行動へ戻る。'],
+ ['circles','関心の輪と影響の輪の違いは？','関心の輪：関心はあるが、自分ではどうしようもできないもの。影響の輪：自分が相手に影響を与えられるもの。','管理できることを積み重ね、影響の輪を広げる。']]
+};
+const isTitleMode=m=>m==='normal'||m==='retry';
+const validId=id=>QUESTIONS.some(q=>q.id===id);
+function validSession(s){
+ if(!s||!['normal','retry','reverse','reverse-retry','understanding','understanding-retry'].includes(s.mode)||typeof s.date!=='string'||!Number.isFinite(Date.parse(s.date))||!Array.isArray(s.results)||s.results.length<1||s.results.length>8||(['normal','reverse','understanding'].includes(s.mode)&&s.results.length!==8)||new Set(s.results.map(r=>r?.id)).size!==s.results.length)return false;
+ return s.results.every(r=>r&&validId(r.id)&&(isTitleMode(s.mode)?typeof r.ja==='boolean'&&typeof r.en==='boolean'&&typeof r.jaInput==='string'&&typeof r.enInput==='string':typeof r.ok==='boolean'&&typeof r.input==='string'&&(s.mode.startsWith('reverse')?['ja','en'].includes(r.language):CONTENT[r.id].some(c=>c[0]===r.key))));
+}
+const extra=$('extra-quiz'),library=$('library'),extraForm=$('extra-form');
+let extraOrder=[],extraIndex=0,extraResults=[],extraMode='reverse',extraPhase='answer',pending=null;
+const isReverse=()=>extraMode.startsWith('reverse');
+function getContent(r){return CONTENT[r.id].find(c=>c[0]===r.key);}
+function gradeNumber(value,id){const v=String(value).normalize('NFKC').trim().replace(/[\s]/g,'').replace(/[‐‑‒–—―−ー]/g,'-');return v===id||v===id.slice(2);}
+function startExtra(kind,missed){
+ extraMode=kind;extraIndex=0;extraResults=[];
+ extraOrder=shuffle(missed?missed.map(r=>({id:r.id,language:r.language,key:r.key})):QUESTIONS.map(q=>kind==='reverse'?{id:q.id,language:Math.random()<.5?'ja':'en'}:{id:q.id,key:CONTENT[q.id][Math.floor(Math.random()*CONTENT[q.id].length)][0]}));
+ if(!extraOrder.length)return;
+ home.hidden=true;quiz.hidden=true;library.hidden=true;extra.hidden=false;$('extra-progress').setAttribute('aria-valuemax',extraOrder.length);renderExtraQuestion();
+}
+function extraProgress(n){$('extra-progress').setAttribute('aria-valuenow',n);$('extra-progress-fill').style.width=`${n/extraOrder.length*100}%`;}
+function renderExtraQuestion(){
+ extraPhase='answer';pending=null;extraForm.reset();const r=extraOrder[extraIndex],q=QUESTIONS.find(x=>x.id===r.id),reverse=isReverse();
+ $('extra-progress-label').textContent=`${extraMode.endsWith('retry')?'RETRY':'QUESTION'} ${String(extraIndex+1).padStart(2,'0')} / ${String(extraOrder.length).padStart(2,'0')}`;
+ $('extra-mode-label').textContent=reverse?'REVERSE RECALL / 逆引き暗記':'UNDERSTANDING / 内容理解';
+ $('extra-title').textContent=reverse?q[r.language]:getContent(r)[1];$('extra-subtitle').textContent=reverse?'このタイトルのSystem番号は？':`${q.id}　${q.ja} / ${q.en}`;
+ $('reverse-field').hidden=!reverse;$('understanding-field').hidden=reverse;
+ for(const id of ['reverse-input','understanding-input']){$(id).readOnly=false;$(id).classList.remove('good','bad');}
+ $('extra-submit').hidden=false;$('extra-submit').textContent=reverse?'解答する':'模範解答を確認';$('extra-feedback').hidden=true;$('extra-self-grade').hidden=true;$('extra-next').hidden=true;$('extra-answer').replaceChildren();extraProgress(extraIndex);window.scrollTo(0,0);$('extra-title').focus({preventScroll:true});
+}
+function extraExplanation(q){const block=element('div','review-explanation'),ul=element('ul','');for(const p of q.points)ul.append(element('li','',p));block.append(element('h4','','Systemの解説'),element('p','',q.explanation),ul);return block;}
+function extraAnswerBlock(r,kind){
+ const q=QUESTIONS.find(x=>x.id===r.id),reverse=kind.startsWith('reverse'),wrap=element('div','extra-answer-block'),pair=element('dl','extra-pair');
+ pair.append(element('dt','','あなたの解答'),element('dd','',r.input.trim()?r.input:'（未入力）'),element('dt','',reverse?'正解':'模範解答'),element('dd','review-correct',reverse?q.id:getContent(r)[2]));
+ wrap.append(pair);if(!reverse)wrap.append(element('p','content-tip',getContent(r)[3]));wrap.append(element('p','extra-answer-title',`${q.id}　${q.ja}`),element('p','english',q.en),extraExplanation(q));return wrap;
+}
+function extraFinalize(ok){
+ if(!pending||extraPhase!=='reveal')return;
+ pending.ok=ok;extraResults.push({...pending});extraPhase='graded';const v=$('extra-verdict');v.textContent=ok?'○ 正解！':'× 不正解・要復習';v.className='verdict '+(ok?'good':'bad');
+ if(isReverse())$('reverse-input').classList.add(ok?'good':'bad');$('extra-self-grade').hidden=true;$('extra-next').hidden=false;$('extra-next').textContent=extraIndex+1===extraOrder.length?'トップに戻る':'次の問題へ →';extraProgress(extraIndex+1);
+}
+extraForm.addEventListener('submit',e=>{e.preventDefault();if(extra.hidden||extraPhase!=='answer')return;const r=extraOrder[extraIndex],input=$(isReverse()?'reverse-input':'understanding-input');pending={...r,input:input.value};extraPhase='reveal';input.readOnly=true;$('extra-submit').hidden=true;$('extra-feedback').hidden=false;$('extra-answer').replaceChildren(extraAnswerBlock(pending,extraMode));const verdict=$('extra-verdict');verdict.className='verdict';
+ if(isReverse())extraFinalize(gradeNumber(pending.input,r.id));else if(!pending.input.trim())extraFinalize(false);else{verdict.textContent='模範解答を確認';$('extra-self-grade').hidden=false;}
+ verdict.focus({preventScroll:true});verdict.scrollIntoView({block:'nearest'});
+});
+$('grade-correct').addEventListener('click',()=>extraFinalize(true));$('grade-wrong').addEventListener('click',()=>extraFinalize(false));
+$('extra-next').addEventListener('click',()=>{if(extraPhase!=='graded')return;if(extraIndex+1===extraOrder.length){extraPhase='done';recordSession({date:new Date().toISOString(),mode:extraMode,results:extraResults.map(r=>({...r}))});}else{extraIndex++;renderExtraQuestion();}});
+$('extra-quit').addEventListener('click',()=>{if(window.confirm('途中の解答を破棄してトップに戻りますか？')){extraPhase='done';showHome();}});
+extraForm.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.isComposing||e.keyCode===229))e.preventDefault();});
+function buildExtraReview(s){const missed=missedOf(s),wrap=element('section','review-section');wrap.append(element('p','eyebrow','REVIEW / 復習'),element('h2','review-title','間違えた問題の振り返り'));for(const r of missed){const q=QUESTIONS.find(x=>x.id===r.id),card=element('article','review-card');card.append(element('h3','review-number',r.id),element('p','extra-review-question',s.mode.startsWith('reverse')?q[r.language]:getContent(r)[1]),extraAnswerBlock(r,s.mode));wrap.append(card);}return wrap;}
+function renderExtraLast(s){const last=$('last'),{n,both}=counts(s),missed=missedOf(s);last.hidden=false;last.replaceChildren();const score=element('p','');score.append(element('strong','',`${both} / ${n}`),document.createTextNode(' 問 正解'));last.append(element('p','eyebrow','LAST RESULT / 今回の結果'),element('p','small muted',modeLabel(s.mode)),score,element('p','small muted',missed.length?`復習する番号：${missed.map(r=>r.id).join('、')}`:'全問正解です！'));if(missed.length){const b=element('button','secondary retry-button',`苦手問題だけ再出題（${missed.length}問） →`);b.type='button';b.addEventListener('click',()=>startExtra(s.mode.startsWith('reverse')?'reverse-retry':'understanding-retry',missed));last.append(b,buildExtraReview(s));}}
+function openLibrary(){const list=$('library-list');list.replaceChildren();for(const q of QUESTIONS){const d=element('details','library-entry'),head=element('summary','library-summary'),copy=element('div','library-copy');copy.append(element('b','',q.ja),element('span','',q.en));head.append(element('span','library-number',q.id),copy);d.append(head,extraExplanation(q));list.append(d);}home.hidden=true;quiz.hidden=true;extra.hidden=true;library.hidden=false;window.scrollTo(0,0);$('library-title').focus({preventScroll:true});}
+$('start-reverse').addEventListener('click',()=>startExtra('reverse'));$('start-understanding').addEventListener('click',()=>startExtra('understanding'));$('open-library').addEventListener('click',openLibrary);$('library-back').addEventListener('click',showHome);
+loadHistory();renderLast(history[0]);renderHistory();
