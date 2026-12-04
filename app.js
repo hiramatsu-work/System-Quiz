@@ -54,7 +54,7 @@ function loadHistory(){
 function saveHistory(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(history));storageAvailable=true;}catch{storageAvailable=false;}}
 function missedOf(s){return s.results.filter(r=>isTitleMode(s.mode)?!r.ja||!r.en:!r.ok).sort((a,b)=>a.id.localeCompare(b.id));}
 function counts(s){const r=s.results;if(!isTitleMode(s.mode))return {n:r.length,both:r.filter(x=>x.ok).length};return {n:r.length,both:r.filter(x=>x.ja&&x.en).length,j:r.filter(x=>x.ja).length,e:r.filter(x=>x.en).length};}
-function modeLabel(m){return ({normal:'タイトル暗記',retry:'タイトル暗記・苦手問題',reverse:'逆引き暗記',understanding:'内容理解（自己採点）','reverse-retry':'逆引き・苦手問題','understanding-retry':'内容理解・苦手問題（自己採点）'})[m];}
+function modeLabel(m){return ({normal:'タイトル暗記',retry:'タイトル暗記・苦手問題',reverse:'逆引き暗記',understanding:'内容理解（自己採点）','reverse-retry':'逆引き・苦手問題','understanding-retry':'内容理解・苦手問題（自己採点）',output:'アウトプット練習（自己採点）','output-retry':'アウトプット・苦手項目（自己採点）'})[m];}
 
 function progress(n){$('progress').setAttribute('aria-valuenow',String(n));$('progress-fill').style.width=`${n/order.length*100}%`;}
 function start(items=QUESTIONS,kind='normal'){
@@ -85,7 +85,7 @@ form.addEventListener('submit',event=>{
   $('next').textContent=index===order.length-1?'トップに戻る':'次の問題へ →';
   verdict.focus({preventScroll:true});verdict.scrollIntoView({block:'nearest'});
 });
-function showHome(){quiz.hidden=true;$('extra-quiz').hidden=true;$('library').hidden=true;home.hidden=false;window.scrollTo(0,0);$('home-title').focus({preventScroll:true});}
+function showHome(){quiz.hidden=true;$('extra-quiz').hidden=true;$('library').hidden=true;$('output').hidden=true;home.hidden=false;window.scrollTo(0,0);$('home-title').focus({preventScroll:true});}
 // 直近セットの間違えた問題を、入力した内容と正解の対比で振り返る。
 function element(tag,className,text){
   const node=document.createElement(tag);
@@ -139,6 +139,7 @@ function buildReview(missed){
   return section;
 }
 function renderLast(session){
+  if(session&&isOutputMode(session.mode)){renderOutputLast(session);return;}
   if(session&&!isTitleMode(session.mode)){renderExtraLast(session);return;}
   const last=$('last');last.replaceChildren();last.hidden=!session;if(!session)return;
   const {n,both,j,e}=counts(session),missed=missedOf(session);
@@ -154,7 +155,7 @@ function renderHistory(){
   list.append(summary);const entries=element('div','history-entries');
   history.forEach(s=>{const {n,both,j,e}=counts(s),missed=missedOf(s),row=element('details','history-entry'),head=element('summary','history-row'),info=element('div','history-info');
     info.append(element('span','',modeLabel(s.mode)),element('small','',new Date(s.date).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})));head.append(info,element('b','',`${both} / ${n}`));row.append(head);
-    row.addEventListener('toggle',()=>{if(row.open&&!row.querySelector('.history-body')){const body=element('div','history-body');body.append(element('p','small muted',isTitleMode(s.mode)?`日本語 ${j}/${n}　英語 ${e}/${n}`:`${both}/${n}問 正解${s.mode.startsWith('understanding')?'（自己採点）':''}`));if(missed.length)body.append(isTitleMode(s.mode)?buildReview(missed):buildExtraReview(s));else body.append(element('p','small good','全問正解です！'));row.append(body);}});entries.append(row);
+    row.addEventListener('toggle',()=>{if(row.open&&!row.querySelector('.history-body')){const body=element('div','history-body');body.append(element('p','small muted',isTitleMode(s.mode)?`日本語 ${j}/${n}　英語 ${e}/${n}`:isOutputMode(s.mode)?`${both}/${n}項目 すべてできた（自己採点）`:`${both}/${n}問 正解${s.mode.startsWith('understanding')?'（自己採点）':''}`));if(isOutputMode(s.mode))body.append(outputReview(s));else if(missed.length)body.append(isTitleMode(s.mode)?buildReview(missed):buildExtraReview(s));else body.append(element('p','small good','全問正解です！'));row.append(body);}});entries.append(row);
   });list.append(entries);
 }
 function finish(){recordSession({date:new Date().toISOString(),mode,results:results.map(r=>({...r}))});}
@@ -205,7 +206,8 @@ const CONTENT = {
 const isTitleMode=m=>m==='normal'||m==='retry';
 const validId=id=>QUESTIONS.some(q=>q.id===id);
 function validSession(s){
- if(!s||!['normal','retry','reverse','reverse-retry','understanding','understanding-retry'].includes(s.mode)||typeof s.date!=='string'||!Number.isFinite(Date.parse(s.date))||!Array.isArray(s.results)||s.results.length<1||s.results.length>8||(['normal','reverse','understanding'].includes(s.mode)&&s.results.length!==8)||new Set(s.results.map(r=>r?.id)).size!==s.results.length)return false;
+ if(!s||!['normal','retry','reverse','reverse-retry','understanding','understanding-retry','output','output-retry'].includes(s.mode)||typeof s.date!=='string'||!Number.isFinite(Date.parse(s.date))||!Array.isArray(s.results)||s.results.length<1||s.results.length>8||(['normal','reverse','understanding'].includes(s.mode)&&s.results.length!==8)||new Set(s.results.map(r=>r?.id)).size!==s.results.length)return false;
+ if(isOutputMode(s.mode))return s.results.every(validOutputResult);
  return s.results.every(r=>r&&validId(r.id)&&(isTitleMode(s.mode)?typeof r.ja==='boolean'&&typeof r.en==='boolean'&&typeof r.jaInput==='string'&&typeof r.enInput==='string':typeof r.ok==='boolean'&&typeof r.input==='string'&&(s.mode.startsWith('reverse')?['ja','en'].includes(r.language):CONTENT[r.id].some(c=>c[0]===r.key))));
 }
 const extra=$('extra-quiz'),library=$('library'),extraForm=$('extra-form');
@@ -252,4 +254,53 @@ function buildExtraReview(s){const missed=missedOf(s),wrap=element('section','re
 function renderExtraLast(s){const last=$('last'),{n,both}=counts(s),missed=missedOf(s);last.hidden=false;last.replaceChildren();const score=element('p','');score.append(element('strong','',`${both} / ${n}`),document.createTextNode(' 問 正解'));last.append(element('p','eyebrow','LAST RESULT / 今回の結果'),element('p','small muted',modeLabel(s.mode)),score,element('p','small muted',missed.length?`復習する番号：${missed.map(r=>r.id).join('、')}`:'全問正解です！'));if(missed.length){const b=element('button','secondary retry-button',`苦手問題だけ再出題（${missed.length}問） →`);b.type='button';b.addEventListener('click',()=>startExtra(s.mode.startsWith('reverse')?'reverse-retry':'understanding-retry',missed));last.append(b,buildExtraReview(s));}}
 function openLibrary(){const list=$('library-list');list.replaceChildren();for(const q of QUESTIONS){const d=element('details','library-entry'),head=element('summary','library-summary'),copy=element('div','library-copy');copy.append(element('b','',q.ja),element('span','',q.en));head.append(element('span','library-number',q.id),copy);d.append(head,extraExplanation(q));list.append(d);}home.hidden=true;quiz.hidden=true;extra.hidden=true;library.hidden=false;window.scrollTo(0,0);$('library-title').focus({preventScroll:true});}
 $('start-reverse').addEventListener('click',()=>startExtra('reverse'));$('start-understanding').addEventListener('click',()=>startExtra('understanding'));$('open-library').addEventListener('click',openLibrary);$('library-back').addEventListener('click',showHome);
+
+
+// v1.3.0: 段階的なアウトプット練習。結果は既存の履歴に混ぜずモード別に記録する。
+const isOutputMode=m=>m==='output'||m==='output-retry';
+const output=$('output');
+let outputOrder=[], outputIndex=0, stageIndex=0, outputResults=[], stageResults=[], outputMode='output', outputPhase='menu', hintUsed=false;
+function validOutputResult(r){return !!r&&validId(r.id)&&typeof r.input==='string'&&typeof r.ok==='boolean'&&Array.isArray(r.stages)&&r.stages.length===OUTPUT[r.id].length&&r.stages.every((t,i)=>t&&t.index===i&&typeof t.ok==='boolean'&&typeof t.hint==='boolean'&&typeof t.memo==='string'&&t.memo.length<=1500)&&r.ok===r.stages.every(t=>t.ok);}
+function openOutput(){
+ home.hidden=true;quiz.hidden=true;extra.hidden=true;library.hidden=true;output.hidden=false;outputPhase='menu';$('output-menu').hidden=false;$('output-run').hidden=true;
+ const choices=$('output-choices');choices.replaceChildren();
+ for(const q of QUESTIONS){const b=element('button','mode-card'),num=element('span','mode-icon',q.id),copy=element('span','mode-copy');b.type='button';copy.append(element('b','',q.ja),element('span','',q.en),element('small','',`${OUTPUT[q.id].length}段階`));b.append(num,copy,element('span','mode-arrow','→'));b.addEventListener('click',()=>startOutput([q.id]));choices.append(b);}
+ window.scrollTo(0,0);$('output-title').focus({preventScroll:true});
+}
+function startOutput(ids,kind='output'){
+ if(!ids.length)return;outputOrder=shuffle([...new Set(ids)].filter(validId));if(!outputOrder.length)return;
+ outputMode=kind;outputIndex=0;stageIndex=0;stageResults=[];outputResults=[];home.hidden=true;quiz.hidden=true;extra.hidden=true;library.hidden=true;output.hidden=false;$('output-menu').hidden=true;$('output-run').hidden=false;renderOutputStage();
+}
+function outputModel(stage){const wrap=element('div','');for(const [label,cls,value] of [['ノートに書く内容','output-note',stage[2]],['口頭で話す内容・質問','output-talk',stage[3]]]){const box=element('div',cls);box.append(element('h4','',label),element('p','',value));wrap.append(box);}return wrap;}
+function renderOutputStage(){
+ const id=outputOrder[outputIndex],q=QUESTIONS.find(x=>x.id===id),stages=OUTPUT[id],stage=stages[stageIndex];outputPhase='recall';hintUsed=false;
+ $('output-count').textContent=`${outputMode==='output-retry'?'RETRY':'SYSTEM'} ${outputIndex+1} / ${outputOrder.length}`;$('output-topic').textContent=`${id}　${q.ja}`;$('output-en').textContent=q.en;
+ $('output-stage-count').textContent=`STEP ${stageIndex+1} / ${stages.length}`;$('output-stage-title').textContent=stageIndex===0?'最初に何を話す？':'次に何を話す？';$('output-progress').setAttribute('aria-valuemax',stages.length);$('output-progress').setAttribute('aria-valuenow',stageIndex);$('output-fill').style.width=`${100*stageIndex/stages.length}%`;
+ $('output-memo').value='';$('output-memo').readOnly=false;$('output-clue').hidden=true;$('output-clue').textContent='';$('output-hint').disabled=false;$('output-hint').textContent='ヒントを表示';$('output-reveal').disabled=false;$('output-answer').hidden=true;$('output-model').replaceChildren();window.scrollTo(0,0);$('output-stage-title').focus({preventScroll:true});
+}
+$('start-output').addEventListener('click',openOutput);
+$('output-all').addEventListener('click',()=>startOutput(QUESTIONS.map(q=>q.id)));
+$('output-back').addEventListener('click',()=>{if(outputPhase==='menu'||window.confirm('途中の練習を破棄してトップに戻りますか？')){outputPhase='menu';showHome();}});
+$('output-hint').addEventListener('click',()=>{if(outputPhase!=='recall')return;hintUsed=true;$('output-hint').disabled=true;$('output-hint').textContent='ヒント表示済み';$('output-clue').textContent=OUTPUT[outputOrder[outputIndex]][stageIndex][0]+'：'+OUTPUT[outputOrder[outputIndex]][stageIndex][1];$('output-clue').hidden=false;});
+$('output-reveal').addEventListener('click',()=>{if(outputPhase!=='recall')return;outputPhase='revealed';$('output-stage-title').textContent=OUTPUT[outputOrder[outputIndex]][stageIndex][0];$('output-memo').readOnly=true;$('output-hint').disabled=true;$('output-reveal').disabled=true;$('output-model').replaceChildren(outputModel(OUTPUT[outputOrder[outputIndex]][stageIndex]));$('output-answer').hidden=false;$('output-answer').scrollIntoView({block:'nearest'});});
+function outputGrade(ok){
+ if(outputPhase!=='revealed')return;outputPhase='advance';const id=outputOrder[outputIndex];stageResults.push({index:stageIndex,ok,hint:hintUsed,memo:$('output-memo').value.slice(0,1500)});
+ if(++stageIndex<OUTPUT[id].length){renderOutputStage();return;}
+ outputResults.push({id,input:'',ok:stageResults.every(t=>t.ok),stages:stageResults.slice()});
+ if(++outputIndex<outputOrder.length){stageIndex=0;stageResults=[];renderOutputStage();return;}
+ outputPhase='done';recordSession({date:new Date().toISOString(),mode:outputMode,results:outputResults.slice()});
+}
+$('output-ok').addEventListener('click',()=>outputGrade(true));$('output-ng').addEventListener('click',()=>outputGrade(false));
+function outputReview(s){
+ const section=element('section','review-section');section.append(element('p','eyebrow','OUTPUT REVIEW / 振り返り'),element('h2','review-title','話した内容の振り返り'));
+ for(const r of [...s.results].sort((a,b)=>a.id.localeCompare(b.id))){const q=QUESTIONS.find(x=>x.id===r.id),card=element('article','review-card');card.append(element('h3','review-number',`${r.id}　${q.ja}`),element('p','small muted',`できた ${r.stages.filter(t=>t.ok).length} / ${r.stages.length} 段階・ヒント ${r.stages.filter(t=>t.hint).length} 回`));
+ for(const t of r.stages){const stage=OUTPUT[r.id][t.index],d=element('details','output-stage-review'),label=element('summary',t.ok?'good':'bad',`${t.ok?'○':'×'} ${t.index+1}. ${stage[0]}${t.hint?'（ヒント使用）':''}`);d.open=!t.ok;d.append(label);if(t.memo)d.append(element('p','small muted','練習メモ：'+t.memo));d.append(outputModel(stage));card.append(d);}section.append(card);}
+ return section;
+}
+function renderOutputLast(s){
+ const last=$('last'),{n,both}=counts(s),missed=missedOf(s),stages=s.results.flatMap(r=>r.stages);last.hidden=false;last.replaceChildren();const score=element('p','');score.append(element('strong','',`${both} / ${n}`),document.createTextNode(' 項目 すべてできた'));
+ last.append(element('p','eyebrow','LAST RESULT / 今回の結果'),element('p','small muted',modeLabel(s.mode)),score,element('p','small muted',`段階別：${stages.filter(t=>t.ok).length}/${stages.length} できた　ヒント使用 ${stages.filter(t=>t.hint).length} 回`));
+ if(missed.length){const retry=element('button','secondary retry-button',`要復習の項目をもう一度練習（${missed.length}項目） →`);retry.type='button';retry.addEventListener('click',()=>startOutput(missed.map(r=>r.id),'output-retry'));last.append(retry);}else last.append(element('p','small good','すべての段階ができました！'));
+ last.append(outputReview(s));
+}
 loadHistory();renderLast(history[0]);renderHistory();
