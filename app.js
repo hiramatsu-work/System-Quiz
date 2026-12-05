@@ -8,7 +8,9 @@ const QUESTIONS = [
   {id:'8-5',ja:'テリトリーをくまなく回る',en:'Walk Your Territory Correctly',jaAliases:['テリトリーをくまなくまわる'],enAliases:['Walk Your Terrirory Correctly'],explanation:'テリトリーとは領域。先入観で売れそう・売れなさそうと決めつけず、任された範囲を適切に回り、喜んでもらえる相手を探す。',points:['先入観を持つとチャンスを失う。','セールスマン：商品・リスト・Yesにこだわる。','経営者：どうやったら売れるかを考え、喜んでもらえるお客様を探し、Noをもらってもトライする精神を持つ。','経営者＝先駆者、パイオニア。']},
   {id:'8-6',ja:'Attitudeを保つ',en:'Protect Your Own Attitude',jaAliases:['アティチュードを保つ'],enAliases:[],explanation:'自分のあり方を変えないこと。ネガティブになること自体は問題ではなく、理性を保ち、ポジティブに切り替える早さが大事。',points:['ネガティブはネガティブしか生まない（周りに対しても、自分に対しても）。','デトックス（息抜き）でネガティブを排出する。','感情を否定せず、自分に合った切り替え方を持つ。']},
   {id:'8-7',ja:'なぜ今ここにいて、どこに向かっているか理解する',en:"Know Why You're Here and Where You're Going",jaAliases:['なぜ今ここにいてどこに向かっているのかを理解する','なぜ今ここにいてどこに向かっているかを理解する','なぜ今ここにいてどこに向かっているのか理解する','なぜ今ここにいてどこへ向かっているのかを理解する','なぜ今ここにいてどこへ向かっているか理解する','なぜ今ここにいてどこへ向かっているかを理解する','なぜ今ここにいてどこへ向かっているのか理解する','なぜ今ここにいてどこに向かってるか理解する','なぜ今ここにいてどこに向かってるかを理解する'],enAliases:["Know Why You Are Here and Where You Are Going","Know Why You're Here and Where You Are Going","Know Why You Are Here and Where You're Going"],explanation:'自分がなぜ今の仕事をしているのか、どんな未来に向かっているのかを理解する。夢は職業名だけではなく、なりたい自分のイメージ。OwnerになることはVisionに近づくための手段と捉える。',points:['人は方向性（Vision）についてくる。','夢＝職業 × ／ なりたいイメージ ○。','5年後のなりたい自分・なりたくない自分を具体化する。','方向性を見失いそうになったら、始めた理由に戻る。']},
-  {id:'8-8',ja:'自己管理',en:'Take Control',jaAliases:[],enAliases:[],explanation:'できないことにフォーカスするのではなく、できることにフォーカスする。自分を責めるのではなく、自分で改善できる部分に矢印を向ける。',points:['管理できること：Attitude、ペースセット、報連相、挨拶、コール数など。','管理できないこと：天気、時間そのもの、税金、案件、単価など（現時点で直接変えられないもの）。','関心の輪と影響の輪を区別し、影響の輪を広げる。']}
+  {id:'8-8',ja:'自己管理',en:'Take Control',jaAliases:[],enAliases:[],explanation:'できないことにフォーカスするのではなく、できることにフォーカスする。自分を責めるのではなく、自分で改善できる部分に矢印を向ける。',points:['管理できること：Attitude、ペースセット、報連相、挨拶、コール数など。','管理できないこと：天気、時間そのもの、税金、案件、単価など（現時点で直接変えられないもの）。','関心の輪と影響の輪を区別し、影響の輪を広げる。']},
+  {id:'AVG',ja:'平均率の法則',en:'Law of Averages',jaAliases:[],enAliases:['Law of Average'],explanation:'より多くの人に会えば、より多くのYesに会える。Yesの現れ方は一定ではないため、Noが続いてもAttitudeを保ち、相手の意思を尊重しながら行動量と質を積み上げる。',points:['Yesの現れ方：A はじめに出る、B まばらに出る、C 最後一気に出る。100個に当たり3個のくじ引きが例。','1日50・80・120コールは、20稼働日で1,000・1,600・2,400コール。AとCの差は1,400コール。','Yes率を仮に10%とすれば、差は期待値で140 Yes。くじ引きの3%とは別の計算例であり、実際の成果は保証されない。','Noからも学び、次の行動を改善する。8-1、8-6、8-8につながる。']}
+
 ];
 // 表記ゆれを吸収する。意味の異なる英単語は同一視しない。
 function normalize(value, language) {
@@ -40,6 +42,16 @@ function shuffle(items){
   return out;
 }
 const $ = id => document.getElementById(id);
+// 学習範囲。AVGはこのサイト内で使う識別子（研修の番号ではない）。
+const SCOPES={eight:()=>QUESTIONS.filter(q=>q.id.startsWith('8-')),average:()=>QUESTIONS.filter(q=>q.id==='AVG'),all:()=>QUESTIONS};
+const SCOPE_LABELS={eight:'8 Steps',average:'平均率の法則',all:'登録済み全項目'};
+function selectedScope(){const value=$('study-scope').value;return Object.hasOwn(SCOPES,value)?value:'eight';}
+function selectedQuestions(){return SCOPES[selectedScope()]();}
+function refreshScope(){const n=selectedQuestions().length;$('scope-summary').textContent=`${SCOPE_LABELS[selectedScope()]}：1セット${n}問（重複なし・ランダム）`;$('output-all').textContent=`${n}項目をランダムに練習 →`;}
+function sameIds(results,qs){return results.length===qs.length&&qs.every(q=>results.some(r=>r?.id===q.id));}
+function sessionScope(s){if(sameIds(s.results,SCOPES.eight()))return '8 Steps';if(sameIds(s.results,SCOPES.average()))return '平均率の法則';if(sameIds(s.results,SCOPES.all()))return '登録済み全項目';return `${s.results.length}項目`;}
+function sessionLabel(s){return `${modeLabel(s.mode)} / ${sessionScope(s)}`;}
+
 const home=$('home'), quiz=$('quiz'), form=$('answer-form'), ja=$('ja'), en=$('en');
 let order=[],index=0,results=[],graded=false,mode='normal';
 const STORAGE_KEY='system-quiz.history.v1', MAX_HISTORY=100;
@@ -57,14 +69,14 @@ function counts(s){const r=s.results;if(!isTitleMode(s.mode))return {n:r.length,
 function modeLabel(m){return ({normal:'タイトル暗記',retry:'タイトル暗記・苦手問題',reverse:'逆引き暗記',understanding:'内容理解（自己採点）','reverse-retry':'逆引き・苦手問題','understanding-retry':'内容理解・苦手問題（自己採点）',spaced:'タイトル暗記・間隔反復','reverse-spaced':'逆引き・間隔反復','understanding-spaced':'内容理解・間隔反復（自己採点）','output-spaced':'アウトプット・間隔反復（自己採点）',output:'アウトプット練習（自己採点）','output-retry':'アウトプット・苦手項目（自己採点）'})[m];}
 
 function progress(n){$('progress').setAttribute('aria-valuenow',String(n));$('progress-fill').style.width=`${n/order.length*100}%`;}
-function start(items=QUESTIONS,kind='normal'){
+function start(items=selectedQuestions(),kind='normal'){
   if(!items.length)return;order=shuffle(items);mode=kind;index=0;results=[];home.hidden=true;quiz.hidden=false;
   $('progress').setAttribute('aria-valuemax',String(order.length));renderQuestion();
 }
 function renderQuestion(){
   graded=false;form.reset();
   $('progress-label').textContent=`${mode==='spaced'?'REVIEW':mode==='retry'?'RETRY':'QUESTION'} ${String(index+1).padStart(2,'0')} / ${String(order.length).padStart(2,'0')}`;
-  $('question-number').textContent=order[index].id;progress(index);
+  $('question-number').textContent=order[index].id;$('title-prompt').textContent=order[index].id==='AVG'?'AVGの日本語・英語タイトルは？':'この番号のSystemは？';progress(index);
   for(const input of [ja,en]){input.readOnly=false;input.classList.remove('good','bad');const mark=$(input.id+'-mark');mark.hidden=true;mark.textContent='';mark.className='mark';}
   $('answer-diff').hidden=true;$('answer-diff').replaceChildren();$('feedback').hidden=true;$('submit').hidden=false;$('submit').disabled=false;
   window.scrollTo(0,0);$('question-number').focus({preventScroll:true});
@@ -144,23 +156,23 @@ function renderLast(session){
   const last=$('last');last.replaceChildren();last.hidden=!session;if(!session)return;
   const {n,both,j,e}=counts(session),missed=missedOf(session);
   const score=element('p','');score.append(element('strong','',`${both} / ${n}`),document.createTextNode(' 問 両方正解'));
-  last.append(element('p','eyebrow','LAST RESULT / 今回の結果'),element('p','small muted',modeLabel(session.mode)),score,element('p','',`日本語 ${j}/${n}　英語 ${e}/${n}`),element('p','small muted',missed.length?`復習する番号：${missed.map(r=>r.id).join('、')}`:'全問正解です！'));
+  last.append(element('p','eyebrow','LAST RESULT / 今回の結果'),element('p','small muted',sessionLabel(session)),score,element('p','',`日本語 ${j}/${n}　英語 ${e}/${n}`),element('p','small muted',missed.length?`復習する番号：${missed.map(r=>r.id).join('、')}`:'全問正解です！'));
   if(missed.length){const retry=element('button','secondary retry-button',`苦手問題だけ再出題（${missed.length}問） →`);retry.type='button';retry.addEventListener('click',()=>start(QUESTIONS.filter(q=>missed.some(r=>r.id===q.id)),'retry'));last.append(retry,buildReview(missed));}
 }
 function renderHistory(){
   const list=$('history-list');list.replaceChildren();$('storage-notice').textContent=storageAvailable?'履歴はこのブラウザに最新100セットまで保存されます。':'履歴を読み込み・保存できませんでした。現在の履歴は画面内でのみ利用できます。';$('clear-history').hidden=!history.length;
   if(!history.length){list.append(element('p','small muted','まだ学習履歴はありません。クイズを1セット完了すると記録されます。'));return;}
   const normal=history.filter(s=>s.mode==='normal'),summary=element('div','history-summary');
-  for(const [v,l] of [[normal.length+'回','タイトル暗記'],[history.filter(s=>s.mode==='retry').length+'回','タイトル苦手'],[normal.length?Math.round(normal.reduce((a,s)=>a+counts(s).both,0)/(normal.length*QUESTIONS.length)*100)+'%':'—','タイトル正答率']]){const item=element('div','');item.append(element('b','',v),element('span','',l));summary.append(item);}
+  for(const [v,l] of [[normal.length+'回','タイトル暗記'],[history.filter(s=>s.mode==='retry').length+'回','タイトル苦手'],[normal.length?Math.round(normal.reduce((a,s)=>a+counts(s).both,0)/(normal.reduce((n,s)=>n+s.results.length,0))*100)+'%':'—','タイトル正答率']]){const item=element('div','');item.append(element('b','',v),element('span','',l));summary.append(item);}
   list.append(summary);const entries=element('div','history-entries');
   history.forEach(s=>{const {n,both,j,e}=counts(s),missed=missedOf(s),row=element('details','history-entry'),head=element('summary','history-row'),info=element('div','history-info');
-    info.append(element('span','',modeLabel(s.mode)),element('small','',new Date(s.date).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})));head.append(info,element('b','',`${both} / ${n}`));row.append(head);
+    info.append(element('span','',sessionLabel(s)),element('small','',new Date(s.date).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})));head.append(info,element('b','',`${both} / ${n}`));row.append(head);
     row.addEventListener('toggle',()=>{if(row.open&&!row.querySelector('.history-body')){const body=element('div','history-body');body.append(element('p','small muted',isTitleMode(s.mode)?`日本語 ${j}/${n}　英語 ${e}/${n}`:isOutputMode(s.mode)?`${both}/${n}項目 すべてできた（自己採点）`:`${both}/${n}問 正解${s.mode.startsWith('understanding')?'（自己採点）':''}`));if(isOutputMode(s.mode))body.append(outputReview(s));else if(missed.length)body.append(isTitleMode(s.mode)?buildReview(missed):buildExtraReview(s));else body.append(element('p','small good','全問正解です！'));row.append(body);}});entries.append(row);
   });list.append(entries);
 }
 function finish(){recordSession({date:new Date().toISOString(),mode,results:results.map(r=>({...r}))});}
 function recordSession(session){history=[session,...history].slice(0,MAX_HISTORY);saveHistory();renderLast(session);renderHistory();showHome();}
-$('start').addEventListener('click',()=>start());
+$('start').addEventListener('click',()=>start());$('study-scope').addEventListener('change',refreshScope);
 $('clear-history').addEventListener('click',()=>{if(!window.confirm('このブラウザに保存した学習履歴をすべて削除しますか？'))return;history=[];saveHistory();renderLast(null);renderHistory();renderDashSummary();});
 // Initialization is at the end of this file.
 $('next').addEventListener('click',()=>{if(!graded)return;if(index+1===order.length){graded=false;finish();}else{index++;renderQuestion();}});
@@ -201,12 +213,17 @@ const CONTENT = {
  '8-8': [
  ['focus','自己管理では何にフォーカスする？','できないことではなく、できることにフォーカスする。','Attitude・ペースセット・報連相・コール数など。'],
  ['arrow','「常に自分に矢印を向ける」とはどういう意味？','自責の念。自分を責めるのではなく、自分が管理・改善できることを考える。','外的要因だけに目を向けず、自分の次の行動へ戻る。'],
- ['circles','関心の輪と影響の輪の違いは？','関心の輪：関心はあるが、自分ではどうしようもできないもの。影響の輪：自分が相手に影響を与えられるもの。','管理できることを積み重ね、影響の輪を広げる。']]
+ ['circles','関心の輪と影響の輪の違いは？','関心の輪：関心はあるが、自分ではどうしようもできないもの。影響の輪：自分が相手に影響を与えられるもの。','管理できることを積み重ね、影響の輪を広げる。']],
+ 'AVG': [
+ ['pattern','Yesの現れ方の3パターン（A・B・C）は？','A：はじめに出る。B：まばらに出る。C：最後一気に出る。','100個に当たり3個のくじを例に、順番は分からないことを説明する。'],
+ ['volume','1日50コールと120コールの差は、20稼働日で何コール？ Yes率を仮に10%とすると期待されるYesの差は？','1,400コール、140 Yes（期待値）。','(120−50)×20＝1,400。1,400×0.10＝140。Yes率は仮定で、実際の成果は保証されない。'],
+ ['attitude','Noが続いたとき、平均率の法則では何を意識する？','Attitudeを持ち、Attitudeを保つ。行動を続けながらNoから学ぶ。','Yesの順番を決めることはできない。自分で管理できる行動量と質を積み上げ、相手の断りは尊重する。']]
+
 };
 const isTitleMode=m=>m==='normal'||m==='retry'||m==='spaced';
 const validId=id=>QUESTIONS.some(q=>q.id===id);
 function validSession(s){
- if(!s||!['normal','retry','reverse','reverse-retry','understanding','understanding-retry','output','output-retry','spaced','reverse-spaced','understanding-spaced','output-spaced'].includes(s.mode)||typeof s.date!=='string'||!Number.isFinite(Date.parse(s.date))||!Array.isArray(s.results)||s.results.length<1||s.results.length>8||(['normal','reverse','understanding'].includes(s.mode)&&s.results.length!==8)||new Set(s.results.map(r=>r?.id)).size!==s.results.length)return false;
+ if(!s||!['normal','retry','reverse','reverse-retry','understanding','understanding-retry','output','output-retry','spaced','reverse-spaced','understanding-spaced','output-spaced'].includes(s.mode)||typeof s.date!=='string'||!Number.isFinite(Date.parse(s.date))||!Array.isArray(s.results)||s.results.length<1||s.results.length>QUESTIONS.length||(['normal','reverse','understanding'].includes(s.mode)&&!Object.values(SCOPES).some(scope=>sameIds(s.results,scope())))||new Set(s.results.map(r=>r?.id)).size!==s.results.length)return false;
  if(isOutputMode(s.mode))return s.results.every(validOutputResult);
  return s.results.every(r=>r&&validId(r.id)&&(isTitleMode(s.mode)?typeof r.ja==='boolean'&&typeof r.en==='boolean'&&typeof r.jaInput==='string'&&typeof r.enInput==='string':typeof r.ok==='boolean'&&typeof r.input==='string'&&(s.mode.startsWith('reverse')?['ja','en'].includes(r.language):CONTENT[r.id].some(c=>c[0]===r.key))));
 }
@@ -214,10 +231,10 @@ const extra=$('extra-quiz'),library=$('library'),extraForm=$('extra-form');
 let extraOrder=[],extraIndex=0,extraResults=[],extraMode='reverse',extraPhase='answer',pending=null;
 const isReverse=()=>extraMode.startsWith('reverse');
 function getContent(r){return CONTENT[r.id].find(c=>c[0]===r.key);}
-function gradeNumber(value,id){const v=String(value).normalize('NFKC').trim().replace(/[\s]/g,'').replace(/[‐‑‒–—―−ー]/g,'-');return v===id||v===id.slice(2);}
+function gradeNumber(value,id){const v=String(value).normalize('NFKC').trim().replace(/[\s]/g,'').replace(/[‐‑‒–—―−ー]/g,'-');return id==='AVG'?['avg','平均率','平均率の法則'].includes(v.toLowerCase()):v===id||v===id.slice(2);}
 function startExtra(kind,missed){
  extraMode=kind;extraIndex=0;extraResults=[];
- extraOrder=shuffle(missed?missed.map(r=>({id:r.id,language:r.language,key:r.key})):QUESTIONS.map(q=>kind==='reverse'?{id:q.id,language:Math.random()<.5?'ja':'en'}:{id:q.id,key:CONTENT[q.id][Math.floor(Math.random()*CONTENT[q.id].length)][0]}));
+ extraOrder=shuffle(missed?missed.map(r=>({id:r.id,language:r.language,key:r.key})):selectedQuestions().map(q=>kind==='reverse'?{id:q.id,language:Math.random()<.5?'ja':'en'}:{id:q.id,key:CONTENT[q.id][Math.floor(Math.random()*CONTENT[q.id].length)][0]}));
  if(!extraOrder.length)return;
  home.hidden=true;quiz.hidden=true;library.hidden=true;extra.hidden=false;$('extra-progress').setAttribute('aria-valuemax',extraOrder.length);renderExtraQuestion();
 }
@@ -226,8 +243,8 @@ function renderExtraQuestion(){
  extraPhase='answer';pending=null;extraForm.reset();const r=extraOrder[extraIndex],q=QUESTIONS.find(x=>x.id===r.id),reverse=isReverse();
  $('extra-progress-label').textContent=`${extraMode.endsWith('spaced')?'REVIEW':extraMode.endsWith('retry')?'RETRY':'QUESTION'} ${String(extraIndex+1).padStart(2,'0')} / ${String(extraOrder.length).padStart(2,'0')}`;
  $('extra-mode-label').textContent=reverse?'REVERSE RECALL / 逆引き暗記':'UNDERSTANDING / 内容理解';
- $('extra-title').textContent=reverse?q[r.language]:getContent(r)[1];$('extra-subtitle').textContent=reverse?'このタイトルのSystem番号は？':`${q.id}　${q.ja} / ${q.en}`;
- $('reverse-field').hidden=!reverse;$('understanding-field').hidden=reverse;
+ $('extra-title').textContent=reverse?q[r.language]:getContent(r)[1];$('extra-subtitle').textContent=reverse?'このタイトルのSystem番号・識別子は？':`${q.id}　${q.ja} / ${q.en}`;
+ $('reverse-field').hidden=!reverse;$('reverse-input').placeholder='例：8-1 または 1 / AVG';$('understanding-field').hidden=reverse;
  for(const id of ['reverse-input','understanding-input']){$(id).readOnly=false;$(id).classList.remove('good','bad');}
  $('extra-submit').hidden=false;$('extra-submit').textContent=reverse?'解答する':'模範解答を確認';$('extra-feedback').hidden=true;$('extra-self-grade').hidden=true;$('extra-next').hidden=true;$('extra-answer').replaceChildren();extraProgress(extraIndex);window.scrollTo(0,0);$('extra-title').focus({preventScroll:true});
 }
@@ -251,7 +268,7 @@ $('extra-next').addEventListener('click',()=>{if(extraPhase!=='graded')return;if
 $('extra-quit').addEventListener('click',()=>{if(window.confirm('途中の解答を破棄してトップに戻りますか？')){extraPhase='done';showHome();}});
 extraForm.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.isComposing||e.keyCode===229))e.preventDefault();});
 function buildExtraReview(s){const missed=missedOf(s),wrap=element('section','review-section');wrap.append(element('p','eyebrow','REVIEW / 復習'),element('h2','review-title','間違えた問題の振り返り'));for(const r of missed){const q=QUESTIONS.find(x=>x.id===r.id),card=element('article','review-card');card.append(element('h3','review-number',r.id),element('p','extra-review-question',s.mode.startsWith('reverse')?q[r.language]:getContent(r)[1]),extraAnswerBlock(r,s.mode));wrap.append(card);}return wrap;}
-function renderExtraLast(s){const last=$('last'),{n,both}=counts(s),missed=missedOf(s);last.hidden=false;last.replaceChildren();const score=element('p','');score.append(element('strong','',`${both} / ${n}`),document.createTextNode(' 問 正解'));last.append(element('p','eyebrow','LAST RESULT / 今回の結果'),element('p','small muted',modeLabel(s.mode)),score,element('p','small muted',missed.length?`復習する番号：${missed.map(r=>r.id).join('、')}`:'全問正解です！'));if(missed.length){const b=element('button','secondary retry-button',`苦手問題だけ再出題（${missed.length}問） →`);b.type='button';b.addEventListener('click',()=>startExtra(s.mode.startsWith('reverse')?'reverse-retry':'understanding-retry',missed));last.append(b,buildExtraReview(s));}}
+function renderExtraLast(s){const last=$('last'),{n,both}=counts(s),missed=missedOf(s);last.hidden=false;last.replaceChildren();const score=element('p','');score.append(element('strong','',`${both} / ${n}`),document.createTextNode(' 問 正解'));last.append(element('p','eyebrow','LAST RESULT / 今回の結果'),element('p','small muted',sessionLabel(s)),score,element('p','small muted',missed.length?`復習する番号：${missed.map(r=>r.id).join('、')}`:'全問正解です！'));if(missed.length){const b=element('button','secondary retry-button',`苦手問題だけ再出題（${missed.length}問） →`);b.type='button';b.addEventListener('click',()=>startExtra(s.mode.startsWith('reverse')?'reverse-retry':'understanding-retry',missed));last.append(b,buildExtraReview(s));}}
 function openLibrary(){const list=$('library-list');list.replaceChildren();for(const q of QUESTIONS){const d=element('details','library-entry'),head=element('summary','library-summary'),copy=element('div','library-copy');copy.append(element('b','',q.ja),element('span','',q.en));head.append(element('span','library-number',q.id),copy);d.append(head,extraExplanation(q));list.append(d);}home.hidden=true;quiz.hidden=true;extra.hidden=true;library.hidden=false;window.scrollTo(0,0);$('library-title').focus({preventScroll:true});}
 $('start-reverse').addEventListener('click',()=>startExtra('reverse'));$('start-understanding').addEventListener('click',()=>startExtra('understanding'));$('open-library').addEventListener('click',openLibrary);$('library-back').addEventListener('click',showHome);
 
@@ -264,7 +281,7 @@ function validOutputResult(r){return !!r&&validId(r.id)&&typeof r.input==='strin
 function openOutput(){
  home.hidden=true;quiz.hidden=true;extra.hidden=true;library.hidden=true;output.hidden=false;outputPhase='menu';$('output-menu').hidden=false;$('output-run').hidden=true;
  const choices=$('output-choices');choices.replaceChildren();
- for(const q of QUESTIONS){const b=element('button','mode-card'),num=element('span','mode-icon',q.id),copy=element('span','mode-copy');b.type='button';copy.append(element('b','',q.ja),element('span','',q.en),element('small','',`${OUTPUT[q.id].length}段階`));b.append(num,copy,element('span','mode-arrow','→'));b.addEventListener('click',()=>startOutput([q.id]));choices.append(b);}
+ for(const q of selectedQuestions()){const b=element('button','mode-card'),num=element('span','mode-icon',q.id),copy=element('span','mode-copy');b.type='button';copy.append(element('b','',q.ja),element('span','',q.en),element('small','',`${OUTPUT[q.id].length}段階`));b.append(num,copy,element('span','mode-arrow','→'));b.addEventListener('click',()=>startOutput([q.id]));choices.append(b);}
  window.scrollTo(0,0);$('output-title').focus({preventScroll:true});
 }
 function startOutput(ids,kind='output'){
@@ -279,7 +296,7 @@ function renderOutputStage(){
  $('output-memo').value='';$('output-memo').readOnly=false;$('output-clue').hidden=true;$('output-clue').textContent='';$('output-hint').disabled=false;$('output-hint').textContent='ヒントを表示';$('output-reveal').disabled=false;$('output-answer').hidden=true;$('output-model').replaceChildren();window.scrollTo(0,0);$('output-stage-title').focus({preventScroll:true});
 }
 $('start-output').addEventListener('click',openOutput);
-$('output-all').addEventListener('click',()=>startOutput(QUESTIONS.map(q=>q.id)));
+$('output-all').addEventListener('click',()=>startOutput(selectedQuestions().map(q=>q.id)));
 $('output-back').addEventListener('click',()=>{if(outputPhase==='menu'||window.confirm('途中の練習を破棄してトップに戻りますか？')){outputPhase='menu';showHome();}});
 $('output-hint').addEventListener('click',()=>{if(outputPhase!=='recall')return;hintUsed=true;$('output-hint').disabled=true;$('output-hint').textContent='ヒント表示済み';$('output-clue').textContent=OUTPUT[outputOrder[outputIndex]][stageIndex][0]+'：'+OUTPUT[outputOrder[outputIndex]][stageIndex][1];$('output-clue').hidden=false;});
 $('output-reveal').addEventListener('click',()=>{if(outputPhase!=='recall')return;outputPhase='revealed';$('output-stage-title').textContent=OUTPUT[outputOrder[outputIndex]][stageIndex][0];$('output-memo').readOnly=true;$('output-hint').disabled=true;$('output-reveal').disabled=true;$('output-model').replaceChildren(outputModel(OUTPUT[outputOrder[outputIndex]][stageIndex]));$('output-answer').hidden=false;$('output-answer').scrollIntoView({block:'nearest'});});
@@ -299,7 +316,7 @@ function outputReview(s){
 }
 function renderOutputLast(s){
  const last=$('last'),{n,both}=counts(s),missed=missedOf(s),stages=s.results.flatMap(r=>r.stages);last.hidden=false;last.replaceChildren();const score=element('p','');score.append(element('strong','',`${both} / ${n}`),document.createTextNode(' 項目 すべてできた'));
- last.append(element('p','eyebrow','LAST RESULT / 今回の結果'),element('p','small muted',modeLabel(s.mode)),score,element('p','small muted',`段階別：${stages.filter(t=>t.ok).length}/${stages.length} できた　ヒント使用 ${stages.filter(t=>t.hint).length} 回`));
+ last.append(element('p','eyebrow','LAST RESULT / 今回の結果'),element('p','small muted',sessionLabel(s)),score,element('p','small muted',`段階別：${stages.filter(t=>t.ok).length}/${stages.length} できた　ヒント使用 ${stages.filter(t=>t.hint).length} 回`));
  if(missed.length){const retry=element('button','secondary retry-button',`要復習の項目をもう一度練習（${missed.length}項目） →`);retry.type='button';retry.addEventListener('click',()=>startOutput(missed.map(r=>r.id),'output-retry'));last.append(retry);}else last.append(element('p','small good','すべての段階ができました！'));
  last.append(outputReview(s));
 }
@@ -374,4 +391,4 @@ function renderDashDetail(schedule=makeSchedule(history),today=dayNumber()){
 $('open-dashboard').addEventListener('click',openDashboard);$('dashboard-back').addEventListener('click',showHome);$('dash-mode').addEventListener('change',()=>renderDashDetail());
 // Refresh the due count when returning to the tab, including after midnight.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderDashSummary();if(!$('dashboard').hidden)renderDashboard();}});
-loadHistory();renderLast(history[0]);renderHistory();renderDashSummary();
+loadHistory();refreshScope();renderLast(history[0]);renderHistory();renderDashSummary();
