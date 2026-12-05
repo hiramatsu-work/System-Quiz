@@ -54,7 +54,7 @@ function loadHistory(){
 function saveHistory(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(history));storageAvailable=true;}catch{storageAvailable=false;}}
 function missedOf(s){return s.results.filter(r=>isTitleMode(s.mode)?!r.ja||!r.en:!r.ok).sort((a,b)=>a.id.localeCompare(b.id));}
 function counts(s){const r=s.results;if(!isTitleMode(s.mode))return {n:r.length,both:r.filter(x=>x.ok).length};return {n:r.length,both:r.filter(x=>x.ja&&x.en).length,j:r.filter(x=>x.ja).length,e:r.filter(x=>x.en).length};}
-function modeLabel(m){return ({normal:'タイトル暗記',retry:'タイトル暗記・苦手問題',reverse:'逆引き暗記',understanding:'内容理解（自己採点）','reverse-retry':'逆引き・苦手問題','understanding-retry':'内容理解・苦手問題（自己採点）',output:'アウトプット練習（自己採点）','output-retry':'アウトプット・苦手項目（自己採点）'})[m];}
+function modeLabel(m){return ({normal:'タイトル暗記',retry:'タイトル暗記・苦手問題',reverse:'逆引き暗記',understanding:'内容理解（自己採点）','reverse-retry':'逆引き・苦手問題','understanding-retry':'内容理解・苦手問題（自己採点）',spaced:'タイトル暗記・間隔反復','reverse-spaced':'逆引き・間隔反復','understanding-spaced':'内容理解・間隔反復（自己採点）','output-spaced':'アウトプット・間隔反復（自己採点）',output:'アウトプット練習（自己採点）','output-retry':'アウトプット・苦手項目（自己採点）'})[m];}
 
 function progress(n){$('progress').setAttribute('aria-valuenow',String(n));$('progress-fill').style.width=`${n/order.length*100}%`;}
 function start(items=QUESTIONS,kind='normal'){
@@ -63,7 +63,7 @@ function start(items=QUESTIONS,kind='normal'){
 }
 function renderQuestion(){
   graded=false;form.reset();
-  $('progress-label').textContent=`${mode==='retry'?'RETRY':'QUESTION'} ${String(index+1).padStart(2,'0')} / ${String(order.length).padStart(2,'0')}`;
+  $('progress-label').textContent=`${mode==='spaced'?'REVIEW':mode==='retry'?'RETRY':'QUESTION'} ${String(index+1).padStart(2,'0')} / ${String(order.length).padStart(2,'0')}`;
   $('question-number').textContent=order[index].id;progress(index);
   for(const input of [ja,en]){input.readOnly=false;input.classList.remove('good','bad');const mark=$(input.id+'-mark');mark.hidden=true;mark.textContent='';mark.className='mark';}
   $('answer-diff').hidden=true;$('answer-diff').replaceChildren();$('feedback').hidden=true;$('submit').hidden=false;$('submit').disabled=false;
@@ -85,7 +85,7 @@ form.addEventListener('submit',event=>{
   $('next').textContent=index===order.length-1?'トップに戻る':'次の問題へ →';
   verdict.focus({preventScroll:true});verdict.scrollIntoView({block:'nearest'});
 });
-function showHome(){quiz.hidden=true;$('extra-quiz').hidden=true;$('library').hidden=true;$('output').hidden=true;home.hidden=false;window.scrollTo(0,0);$('home-title').focus({preventScroll:true});}
+function showHome(){$('dashboard').hidden=true;renderDashSummary();quiz.hidden=true;$('extra-quiz').hidden=true;$('library').hidden=true;$('output').hidden=true;home.hidden=false;window.scrollTo(0,0);$('home-title').focus({preventScroll:true});}
 // 直近セットの間違えた問題を、入力した内容と正解の対比で振り返る。
 function element(tag,className,text){
   const node=document.createElement(tag);
@@ -161,7 +161,7 @@ function renderHistory(){
 function finish(){recordSession({date:new Date().toISOString(),mode,results:results.map(r=>({...r}))});}
 function recordSession(session){history=[session,...history].slice(0,MAX_HISTORY);saveHistory();renderLast(session);renderHistory();showHome();}
 $('start').addEventListener('click',()=>start());
-$('clear-history').addEventListener('click',()=>{if(!window.confirm('このブラウザに保存した学習履歴をすべて削除しますか？'))return;history=[];saveHistory();renderLast(null);renderHistory();});
+$('clear-history').addEventListener('click',()=>{if(!window.confirm('このブラウザに保存した学習履歴をすべて削除しますか？'))return;history=[];saveHistory();renderLast(null);renderHistory();renderDashSummary();});
 // Initialization is at the end of this file.
 $('next').addEventListener('click',()=>{if(!graded)return;if(index+1===order.length){graded=false;finish();}else{index++;renderQuestion();}});
 $('quit').addEventListener('click',()=>{if(window.confirm('途中の解答を破棄してトップに戻りますか？')){graded=false;showHome();}});
@@ -203,10 +203,10 @@ const CONTENT = {
  ['arrow','「常に自分に矢印を向ける」とはどういう意味？','自責の念。自分を責めるのではなく、自分が管理・改善できることを考える。','外的要因だけに目を向けず、自分の次の行動へ戻る。'],
  ['circles','関心の輪と影響の輪の違いは？','関心の輪：関心はあるが、自分ではどうしようもできないもの。影響の輪：自分が相手に影響を与えられるもの。','管理できることを積み重ね、影響の輪を広げる。']]
 };
-const isTitleMode=m=>m==='normal'||m==='retry';
+const isTitleMode=m=>m==='normal'||m==='retry'||m==='spaced';
 const validId=id=>QUESTIONS.some(q=>q.id===id);
 function validSession(s){
- if(!s||!['normal','retry','reverse','reverse-retry','understanding','understanding-retry','output','output-retry'].includes(s.mode)||typeof s.date!=='string'||!Number.isFinite(Date.parse(s.date))||!Array.isArray(s.results)||s.results.length<1||s.results.length>8||(['normal','reverse','understanding'].includes(s.mode)&&s.results.length!==8)||new Set(s.results.map(r=>r?.id)).size!==s.results.length)return false;
+ if(!s||!['normal','retry','reverse','reverse-retry','understanding','understanding-retry','output','output-retry','spaced','reverse-spaced','understanding-spaced','output-spaced'].includes(s.mode)||typeof s.date!=='string'||!Number.isFinite(Date.parse(s.date))||!Array.isArray(s.results)||s.results.length<1||s.results.length>8||(['normal','reverse','understanding'].includes(s.mode)&&s.results.length!==8)||new Set(s.results.map(r=>r?.id)).size!==s.results.length)return false;
  if(isOutputMode(s.mode))return s.results.every(validOutputResult);
  return s.results.every(r=>r&&validId(r.id)&&(isTitleMode(s.mode)?typeof r.ja==='boolean'&&typeof r.en==='boolean'&&typeof r.jaInput==='string'&&typeof r.enInput==='string':typeof r.ok==='boolean'&&typeof r.input==='string'&&(s.mode.startsWith('reverse')?['ja','en'].includes(r.language):CONTENT[r.id].some(c=>c[0]===r.key))));
 }
@@ -224,7 +224,7 @@ function startExtra(kind,missed){
 function extraProgress(n){$('extra-progress').setAttribute('aria-valuenow',n);$('extra-progress-fill').style.width=`${n/extraOrder.length*100}%`;}
 function renderExtraQuestion(){
  extraPhase='answer';pending=null;extraForm.reset();const r=extraOrder[extraIndex],q=QUESTIONS.find(x=>x.id===r.id),reverse=isReverse();
- $('extra-progress-label').textContent=`${extraMode.endsWith('retry')?'RETRY':'QUESTION'} ${String(extraIndex+1).padStart(2,'0')} / ${String(extraOrder.length).padStart(2,'0')}`;
+ $('extra-progress-label').textContent=`${extraMode.endsWith('spaced')?'REVIEW':extraMode.endsWith('retry')?'RETRY':'QUESTION'} ${String(extraIndex+1).padStart(2,'0')} / ${String(extraOrder.length).padStart(2,'0')}`;
  $('extra-mode-label').textContent=reverse?'REVERSE RECALL / 逆引き暗記':'UNDERSTANDING / 内容理解';
  $('extra-title').textContent=reverse?q[r.language]:getContent(r)[1];$('extra-subtitle').textContent=reverse?'このタイトルのSystem番号は？':`${q.id}　${q.ja} / ${q.en}`;
  $('reverse-field').hidden=!reverse;$('understanding-field').hidden=reverse;
@@ -257,7 +257,7 @@ $('start-reverse').addEventListener('click',()=>startExtra('reverse'));$('start-
 
 
 // v1.3.0: 段階的なアウトプット練習。結果は既存の履歴に混ぜずモード別に記録する。
-const isOutputMode=m=>m==='output'||m==='output-retry';
+const isOutputMode=m=>m==='output'||m==='output-retry'||m==='output-spaced';
 const output=$('output');
 let outputOrder=[], outputIndex=0, stageIndex=0, outputResults=[], stageResults=[], outputMode='output', outputPhase='menu', hintUsed=false;
 function validOutputResult(r){return !!r&&validId(r.id)&&typeof r.input==='string'&&typeof r.ok==='boolean'&&Array.isArray(r.stages)&&r.stages.length===OUTPUT[r.id].length&&r.stages.every((t,i)=>t&&t.index===i&&typeof t.ok==='boolean'&&typeof t.hint==='boolean'&&typeof t.memo==='string'&&t.memo.length<=1500)&&r.ok===r.stages.every(t=>t.ok);}
@@ -274,7 +274,7 @@ function startOutput(ids,kind='output'){
 function outputModel(stage){const wrap=element('div','');for(const [label,cls,value] of [['ノートに書く内容','output-note',stage[2]],['口頭で話す内容・質問','output-talk',stage[3]]]){const box=element('div',cls);box.append(element('h4','',label),element('p','',value));wrap.append(box);}return wrap;}
 function renderOutputStage(){
  const id=outputOrder[outputIndex],q=QUESTIONS.find(x=>x.id===id),stages=OUTPUT[id],stage=stages[stageIndex];outputPhase='recall';hintUsed=false;
- $('output-count').textContent=`${outputMode==='output-retry'?'RETRY':'SYSTEM'} ${outputIndex+1} / ${outputOrder.length}`;$('output-topic').textContent=`${id}　${q.ja}`;$('output-en').textContent=q.en;
+ $('output-count').textContent=`${outputMode==='output-spaced'?'REVIEW':outputMode==='output-retry'?'RETRY':'SYSTEM'} ${outputIndex+1} / ${outputOrder.length}`;$('output-topic').textContent=`${id}　${q.ja}`;$('output-en').textContent=q.en;
  $('output-stage-count').textContent=`STEP ${stageIndex+1} / ${stages.length}`;$('output-stage-title').textContent=stageIndex===0?'最初に何を話す？':'次に何を話す？';$('output-progress').setAttribute('aria-valuemax',stages.length);$('output-progress').setAttribute('aria-valuenow',stageIndex);$('output-fill').style.width=`${100*stageIndex/stages.length}%`;
  $('output-memo').value='';$('output-memo').readOnly=false;$('output-clue').hidden=true;$('output-clue').textContent='';$('output-hint').disabled=false;$('output-hint').textContent='ヒントを表示';$('output-reveal').disabled=false;$('output-answer').hidden=true;$('output-model').replaceChildren();window.scrollTo(0,0);$('output-stage-title').focus({preventScroll:true});
 }
@@ -303,4 +303,75 @@ function renderOutputLast(s){
  if(missed.length){const retry=element('button','secondary retry-button',`要復習の項目をもう一度練習（${missed.length}項目） →`);retry.type='button';retry.addEventListener('click',()=>startOutput(missed.map(r=>r.id),'output-retry'));last.append(retry);}else last.append(element('p','small good','すべての段階ができました！'));
  last.append(outputReview(s));
 }
-loadHistory();renderLast(history[0]);renderHistory();
+
+
+// v1.4.0: dashboard and calendar-day spaced repetition, derived from existing history.
+const DASH_MODES=['normal','reverse','understanding','output'];
+const DASH_NAMES={normal:'タイトル暗記',reverse:'逆引き暗記',understanding:'内容理解',output:'アウトプット'};
+const INTERVALS=[1,3,7,14,30];
+const DAY_MS=86400000;
+function dayNumber(value=new Date()) {const d=new Date(value);return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY_MS);}
+function formatDay(day){const d=new Date(day*DAY_MS);return `${d.getUTCFullYear()}/${String(d.getUTCMonth()+1).padStart(2,'0')}/${String(d.getUTCDate()).padStart(2,'0')}`;}
+function baseMode(m){return isTitleMode(m)?'normal':isOutputMode(m)?'output':m.startsWith('reverse')?'reverse':'understanding';}
+function unitKey(m,r){return [m,r.id,m==='reverse'?r.language:m==='understanding'?r.key:''].join(':');}
+function allUnits(m){return QUESTIONS.flatMap(q=>m==='reverse'?['ja','en'].map(language=>({id:q.id,language})):m==='understanding'?CONTENT[q.id].map(c=>({id:q.id,key:c[0]})):[{id:q.id}]);}
+function unitLabel(m,r){return m==='reverse'?(r.language==='ja'?'日本語タイトル':'英語タイトル'):m==='understanding'?getContent(r)[1]:m==='output'?'全段階のアウトプット':'日本語・英語タイトル';}
+function reviewSuccess(m,r){return m==='normal'?r.ja&&r.en:m==='output'?r.ok&&!r.stages.some(t=>t.hint):r.ok;}
+function makeSchedule(sessions){
+ const map=new Map();
+ // History is newest-first. Reverse before stable sort to preserve same-time order.
+ for(const s of [...sessions].reverse().sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))){
+  const m=baseMode(s.mode),day=dayNumber(s.date);
+  for(const r of s.results){const key=unitKey(m,r),prev=map.get(key),ok=reviewSuccess(m,r);let level;
+   if(!ok)level=-1;
+   else if(!prev||prev.level<0)level=0;
+   else if(day>=prev.due)level=Math.min(prev.level+1,INTERVALS.length-1);
+   else level=prev.level;
+   // Early correct answers do not move the due date or speed up the interval.
+   const due=!ok?day:prev&&prev.level>=0&&day<prev.due?prev.due:day+INTERVALS[level];
+   map.set(key,{mode:m,id:r.id,language:r.language,key:r.key,level,due,day,ok});
+  }
+ }
+ return map;
+}
+function dueUnits(m,schedule,today=dayNumber()) {return [...schedule.values()].filter(r=>r.mode===m&&r.due<=today).sort((a,b)=>a.due-b.due||a.id.localeCompare(b.id)||unitKey(m,a).localeCompare(unitKey(m,b)));}
+function dueBatch(m,schedule,today=dayNumber()) {const seen=new Set();return dueUnits(m,schedule,today).filter(r=>{if(seen.has(r.id))return false;seen.add(r.id);return true;});}
+function streaks(sessions,today=dayNumber()){
+ const days=[...new Set(sessions.map(s=>dayNumber(s.date)).filter(d=>d<=today))].sort((a,b)=>a-b),set=new Set(days);let current=0,longest=0,run=0,last=-Infinity;
+ for(const d of days){run=d===last+1?run+1:1;longest=Math.max(longest,run);last=d;}
+ for(let d=set.has(today)?today:today-1;set.has(d);d--)current++;
+ return {current,longest,days:days.length};
+}
+function scoreParts(m,r){return m==='output'?[r.stages.filter(t=>t.ok).length,r.stages.length]:[Number(m==='normal'?r.ja&&r.en:r.ok),1];}
+function pct(n,d){return d?Math.round(100*n/d):null;}
+function aggregate(m,rs){return rs.reduce((a,r)=>{const [n,d]=scoreParts(m,r);return [a[0]+n,a[1]+d];},[0,0]);}
+function renderDashSummary(){const schedule=makeSchedule(history),due=DASH_MODES.reduce((sum,m)=>sum+dueUnits(m,schedule).length,0);$('dashboard-summary').textContent=due?`今日の復習：${due}件・習熟度と学習記録`:'習熟度・正答率・復習予定を確認';}
+function dashMetric(value,label){const d=element('div','dash-metric');d.append(element('b','',value),element('span','',label));return d;}
+function openDashboard(){home.hidden=true;quiz.hidden=true;extra.hidden=true;library.hidden=true;output.hidden=true;$('dashboard').hidden=false;renderDashboard();window.scrollTo(0,0);$('dashboard-title').focus({preventScroll:true});}
+function startDue(m){const batch=dueBatch(m,makeSchedule(history));if(!batch.length){renderDashboard();return;}$('dashboard').hidden=true;
+ if(m==='normal')start(QUESTIONS.filter(q=>batch.some(r=>r.id===q.id)),'spaced');
+ else if(m==='output')startOutput(batch.map(r=>r.id),'output-spaced');
+ else startExtra(m+'-spaced',batch);
+}
+function renderDashboard(){
+ const schedule=makeSchedule(history),today=dayNumber(),s=streaks(history,today);$('dash-kpis').replaceChildren(dashMetric(history.length+'回','保存済み学習'),dashMetric(s.current+'日','連続学習'),dashMetric(s.longest+'日','最長連続'),dashMetric(s.days+'日','学習日数'));
+ const due=$('dash-due');due.replaceChildren();
+ for(const m of DASH_MODES){const items=dueUnits(m,schedule,today),batch=dueBatch(m,schedule,today),total=allUnits(m).length,seen=[...schedule.values()].filter(r=>r.mode===m).length,box=element('div','due-row'),info=element('div','due-copy');info.append(element('b','',DASH_NAMES[m]),element('span','small muted',`復習 ${items.length}件 / 未学習 ${total-seen}件`));const b=element('button','secondary',batch.length?`${batch.length}件 練習 →`:'復習なし');b.type='button';b.disabled=!batch.length;b.addEventListener('click',()=>startDue(m));box.append(info,b);due.append(box);}
+ renderDashDetail(schedule,today);
+}
+function renderDashDetail(schedule=makeSchedule(history),today=dayNumber()){
+ const m=$('dash-mode').value,regular=history.filter(s=>s.mode===m),trend=$('dash-trend'),mastery=$('dash-mastery'),plan=$('dash-plan');trend.replaceChildren();mastery.replaceChildren();plan.replaceChildren();
+ const records=regular.slice(0,12).reverse(),all=aggregate(m,regular.flatMap(s=>s.results)),rate=pct(...all);const metric=element('div','dash-average');metric.append(element('strong','',rate===null?'—':rate+'%'),element('span','small muted',`通常学習 ${regular.length}回の平均${m==='output'?'（段階別）':''}`));trend.append(metric);
+ if(records.length){const graph=element('div','trend-chart');graph.setAttribute('role','list');graph.setAttribute('aria-label','通常学習の直近12回の正答率');for(const s of records){const [n,d]=aggregate(m,s.results),v=pct(n,d),col=element('div','trend-col');col.setAttribute('role','listitem');col.setAttribute('aria-label',`${formatDay(dayNumber(s.date))} ${v}% ${n}/${d}`);const track=element('div','trend-track'),bar=element('div','trend-bar');bar.style.height=v+'%';track.append(bar);col.append(element('span','trend-value',v+'%'),track,element('span','trend-date',formatDay(dayNumber(s.date)).slice(5)));graph.append(col);}trend.append(graph,element('p','small muted','直近12回（左から古い順）。苦手問題・間隔反復は平均と推移に含めません。'));}else trend.append(element('p','small muted','このモードの通常学習はまだありません。'));
+ const ranked=[];
+ for(const q of QUESTIONS){const rs=regular.flatMap(s=>s.results.filter(r=>r.id===q.id)),row=element('div','mastery-row'),heading=element('div','mastery-head');heading.append(element('b','',q.id),element('span','',q.ja));row.append(heading);
+ const metrics=m==='normal'?[['日本語',rs.filter(r=>r.ja).length,rs.length],['英語',rs.filter(r=>r.en).length,rs.length]]:[[m==='output'?'段階別':'正答率',...aggregate(m,rs)]];
+ for(const [label,n,d] of metrics){const v=pct(n,d),line=element('div','mastery-line'),track=element('div','mastery-track'),fill=element('div','mastery-fill');fill.style.width=(v??0)+'%';if(v!==null&&v<60)fill.classList.add('low');track.append(fill);line.append(element('span','small muted',label),track,element('span','mastery-rate',v===null?'—':v+'%'),element('span','small muted',`${n}/${d}`));row.append(line);if(d)ranked.push({id:q.id,label,v,n,d});}mastery.append(row);}
+ const weakest=ranked.filter(r=>r.v<100).sort((a,b)=>a.v-b.v||b.d-a.d).slice(0,3);const weak=element('div','content-tip',weakest.length?'重点復習：'+weakest.map(r=>`${r.id} ${r.label} ${r.v}%（${r.n}/${r.d}）`).join('、'):ranked.length?'記録済みの通常学習はすべて正解です。':'通常学習の記録ができると苦手項目を表示します。');plan.append(weak);
+ const units=allUnits(m).map(r=>({r,state:schedule.get(unitKey(m,r))})).sort((a,b)=>(a.state?.due??Infinity)-(b.state?.due??Infinity)||a.r.id.localeCompare(b.r.id));
+ for(const {r,state} of units){const row=element('div','plan-row'),copy=element('div','plan-copy');copy.append(element('b','',r.id+' '+unitLabel(m,r)));const status=state?state.due<=today?'復習対象':formatDay(state.due):'未学習';copy.append(element('span','small muted',state?`直近：${state.ok?(m==='output'?'正解（ヒントなし）':'正解'):'要復習'} / ${formatDay(state.day)}${state.due<=today?'・予定 '+formatDay(state.due):''}`:'通常学習で出題されます'));row.append(copy,element('span','plan-status '+(state&&state.due<=today?'due-now':''),status));plan.append(row);}
+}
+$('open-dashboard').addEventListener('click',openDashboard);$('dashboard-back').addEventListener('click',showHome);$('dash-mode').addEventListener('change',()=>renderDashDetail());
+// Refresh the due count when returning to the tab, including after midnight.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderDashSummary();if(!$('dashboard').hidden)renderDashboard();}});
+loadHistory();renderLast(history[0]);renderHistory();renderDashSummary();
