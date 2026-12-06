@@ -9,6 +9,11 @@ const QUESTIONS = [
   {id:'8-6',ja:'Attitudeを保つ',en:'Protect Your Own Attitude',jaAliases:['アティチュードを保つ'],enAliases:[],explanation:'自分のあり方を変えないこと。ネガティブになること自体は問題ではなく、理性を保ち、ポジティブに切り替える早さが大事。',points:['ネガティブはネガティブしか生まない（周りに対しても、自分に対しても）。','デトックス（息抜き）でネガティブを排出する。','感情を否定せず、自分に合った切り替え方を持つ。']},
   {id:'8-7',ja:'なぜ今ここにいて、どこに向かっているか理解する',en:"Know Why You're Here and Where You're Going",jaAliases:['なぜ今ここにいてどこに向かっているのかを理解する','なぜ今ここにいてどこに向かっているかを理解する','なぜ今ここにいてどこに向かっているのか理解する','なぜ今ここにいてどこへ向かっているのかを理解する','なぜ今ここにいてどこへ向かっているか理解する','なぜ今ここにいてどこへ向かっているかを理解する','なぜ今ここにいてどこへ向かっているのか理解する','なぜ今ここにいてどこに向かってるか理解する','なぜ今ここにいてどこに向かってるかを理解する'],enAliases:["Know Why You Are Here and Where You Are Going","Know Why You're Here and Where You Are Going","Know Why You Are Here and Where You're Going"],explanation:'自分がなぜ今の仕事をしているのか、どんな未来に向かっているのかを理解する。夢は職業名だけではなく、なりたい自分のイメージ。OwnerになることはVisionに近づくための手段と捉える。',points:['人は方向性（Vision）についてくる。','夢＝職業 × ／ なりたいイメージ ○。','5年後のなりたい自分・なりたくない自分を具体化する。','方向性を見失いそうになったら、始めた理由に戻る。']},
   {id:'8-8',ja:'自己管理',en:'Take Control',jaAliases:[],enAliases:[],explanation:'できないことにフォーカスするのではなく、できることにフォーカスする。自分を責めるのではなく、自分で改善できる部分に矢印を向ける。',points:['管理できること：Attitude、ペースセット、報連相、挨拶、コール数など。','管理できないこと：天気、時間そのもの、税金、案件、単価など（現時点で直接変えられないもの）。','関心の輪と影響の輪を区別し、影響の輪を広げる。']},
+  {"id":"5-1","ja":"イントロダクション","en":"Introduction","jaAliases":["イントロダクション序章","イントロダクション挨拶","イントロダクションあいさつ"],"enAliases":[],"explanation":"5 Stepsは、相手のインパルス（衝動・心がグッと動く瞬間）を上げるコミュニケーションツール。イントロダクションは序章・挨拶で、相手の警戒心を解き安心してもらう段階。","points":["スクリプトの初めの2行。","Smile：笑声。Excitement：熱意。Eye Contact：相手に集中する（ながら架電NG）。","アイスブレイク：仲良くなる・警戒を解く。ペーシング：相づち。"]},
+  {"id":"5-2","ja":"ショートストーリー","en":"Short Story","jaAliases":["ショートストーリー概要と主旨","ショートストーリー概要と趣旨"],"enAliases":[],"explanation":"概要と主旨を伝え、安心を作る段階。自分が何者で、何の目的で話しているのかを短く簡潔に伝える。","points":["KISS：Keep It Short & Simple（短く簡潔に）。","自分は何者か、何の目的かを明確に伝える。"]},
+  {"id":"5-3","ja":"ヒアリング","en":"Hearing","jaAliases":["ヒアリング武器集め"],"enAliases":["Listening"],"explanation":"ノートでは「武器集め」と表現する段階。相手に関心を持たせるための質問を学び、相手の状況や希望を理解する。","points":["Yesセット話法：目的に近い3つの質問 → 3回Yes（ノートの表現）。回答を強制せず、Noも受け止める。","Open Question：抽象的。相手に考えさせたいときに使う。","Closed Question：具体的。Yes or No。"]},
+  {"id":"5-4","ja":"プレゼンテーション","en":"Presentation","jaAliases":[],"enAliases":[],"explanation":"相手に興味を持たせる段階。商材の理解から「いいね」「ほしいね」へと進むインパルスの流れを、メリットとベネフィットで説明する。","points":["価値証明：相手にとってどんな価値があるかを伝える。","インパルス：①商材の理解 → ②いいね → ③ほしいね。","メリット＝商材の特徴。ベネフィット＝利益・効果。","ノートの「関心があると錯覚させて」という表現は原文の考え方として確認し、実際には関心を決めつけず、事実に基づき説明する。"]},
+  {"id":"5-5","ja":"クローズ","en":"Close","jaAliases":[],"enAliases":["Closing"],"explanation":"短くズバッと、相手が次の行動を選べるように確認する段階。ノートではノコギリ×・日本刀○、Double Bind（二者択一法）が挙げられている。","points":["相手に行動させる（ノートの表現）。","Double Bind（二者択一法）：Yes or Yes。例：明日かあさって、午前か午後。","ノートには「断るということを無くす」とあるが、実際には相手が希望している場合に選択肢を提示し、断る・保留する自由を必ず尊重する。"]},
   {id:'AVG',ja:'平均率の法則',en:'Law of Averages',jaAliases:[],enAliases:['Law of Average'],explanation:'より多くの人に会えば、より多くのYesに会える。Yesの現れ方は一定ではないため、Noが続いてもAttitudeを保ち、相手の意思を尊重しながら行動量と質を積み上げる。',points:['Yesの現れ方：A はじめに出る、B まばらに出る、C 最後一気に出る。100個に当たり3個のくじ引きが例。','1日50・80・120コールは、20稼働日で1,000・1,600・2,400コール。AとCの差は1,400コール。','Yes率を仮に10%とすれば、差は期待値で140 Yes。くじ引きの3%とは別の計算例であり、実際の成果は保証されない。','Noからも学び、次の行動を改善する。8-1、8-6、8-8につながる。']}
 
 ];
@@ -43,13 +48,14 @@ function shuffle(items){
 }
 const $ = id => document.getElementById(id);
 // 学習範囲。AVGはこのサイト内で使う識別子（研修の番号ではない）。
-const SCOPES={eight:()=>QUESTIONS.filter(q=>q.id.startsWith('8-')),average:()=>QUESTIONS.filter(q=>q.id==='AVG'),all:()=>QUESTIONS};
-const SCOPE_LABELS={eight:'8 Steps',average:'平均率の法則',all:'登録済み全項目'};
+const SCOPES={eight:()=>QUESTIONS.filter(q=>q.id.startsWith('8-')),five:()=>QUESTIONS.filter(q=>q.id.startsWith('5-')),average:()=>QUESTIONS.filter(q=>q.id==='AVG'),all:()=>QUESTIONS};
+const SCOPE_LABELS={eight:'8 Steps',five:'5 Steps',average:'平均率の法則',all:'全14項目'};
 function selectedScope(){const value=$('study-scope').value;return Object.hasOwn(SCOPES,value)?value:'eight';}
 function selectedQuestions(){return SCOPES[selectedScope()]();}
 function refreshScope(){const n=selectedQuestions().length;$('scope-summary').textContent=`${SCOPE_LABELS[selectedScope()]}：1セット${n}問（重複なし・ランダム）`;$('output-all').textContent=`${n}項目をランダムに練習 →`;}
 function sameIds(results,qs){return results.length===qs.length&&qs.every(q=>results.some(r=>r?.id===q.id));}
-function sessionScope(s){if(sameIds(s.results,SCOPES.eight()))return '8 Steps';if(sameIds(s.results,SCOPES.average()))return '平均率の法則';if(sameIds(s.results,SCOPES.all()))return '登録済み全項目';return `${s.results.length}項目`;}
+const LEGACY_SCOPE=()=>QUESTIONS.filter(q=>q.id.startsWith('8-')||q.id==='AVG');
+function sessionScope(s){for(const [key,scope] of Object.entries(SCOPES))if(sameIds(s.results,scope()))return SCOPE_LABELS[key];if(sameIds(s.results,LEGACY_SCOPE()))return '8 Steps＋平均率の法則（旧9項目）';return `${s.results.length}項目`;}
 function sessionLabel(s){return `${modeLabel(s.mode)} / ${sessionScope(s)}`;}
 
 const home=$('home'), quiz=$('quiz'), form=$('answer-form'), ja=$('ja'), en=$('en');
@@ -214,6 +220,11 @@ const CONTENT = {
  ['focus','自己管理では何にフォーカスする？','できないことではなく、できることにフォーカスする。','Attitude・ペースセット・報連相・コール数など。'],
  ['arrow','「常に自分に矢印を向ける」とはどういう意味？','自責の念。自分を責めるのではなく、自分が管理・改善できることを考える。','外的要因だけに目を向けず、自分の次の行動へ戻る。'],
  ['circles','関心の輪と影響の輪の違いは？','関心の輪：関心はあるが、自分ではどうしようもできないもの。影響の輪：自分が相手に影響を与えられるもの。','管理できることを積み重ね、影響の輪を広げる。']],
+ "5-1": [["purpose","イントロダクションの目的は？","相手に対して警戒心を解き、安心させる。挨拶・スクリプトの初めの2行。","最初の印象を整える。"],["see","Smile・Excitement・Eye Contactはそれぞれ何を意味する？","Smile＝笑声、Excitement＝熱意、Eye Contact＝相手に集中する。","ながら架電はNG。"],["rapport","アイスブレイクとペーシングの意味は？","アイスブレイク：仲良くなる、警戒を解く。ペーシング：相づち。","相手の話を聞き、安心して話せる状態を作る。"]],
+ "5-2": [["purpose","ショートストーリーの目的は？","概要と主旨を伝え、安心を作る。","自分が何者で、何の目的で話すのかを伝える。"],["kiss","KISSの正式な英語と意味は？","Keep It Short & Simple（短く簡潔に）。","長く説明しすぎず、要点を伝える。"],["identity","ショートストーリーで伝える2つの基本情報は？","自分は何者か、何の目的で話しているのか。","相手に分かるよう、正確に簡潔に伝える。"]],
+ "5-3": [["purpose","ヒアリングの別の表現と目的は？","武器集め。相手に関心を持たせる。","質問を通じて相手の状況を理解する。"],["yes","ノートで説明されているYesセット話法とは？","目的に近い3つの質問をして、3回Yesを得るという考え方。","相手の回答を強制せず、Noも尊重する。"],["question","Open QuestionとClosed Questionの違いは？","Open：抽象的、相手に考えさせたいとき。Closed：具体的、Yes or No。","質問の目的に合わせて使い分ける。"]],
+ "5-4": [["purpose","プレゼンテーションの目的は？","相手に興味を持たせ、価値を証明する。","相手にとっての価値を事実に基づいて伝える。"],["impulse","インパルスの3段階は？","①商材の理解 → ②いいね → ③ほしいね。","相手の実際の反応を確認する。"],["benefit","メリットとベネフィットの違いは？","メリット＝商材の特徴。ベネフィット＝利益・効果。","商材の特徴だけでなく、相手にどのような利益・効果があるかを説明する。"]],
+ "5-5": [["style","クローズの伝え方をノートでは何に例えている？","短くズバッと！ ノコギリ×、日本刀○。","長々と続けず、次の行動を簡潔に確認する。"],["action","クローズの目的は？","相手に行動させる（ノートの表現）。","実際には本人が希望する行動を確認し、同意を尊重する。"],["double","Double Bind（二者択一法）とは？ ノートの例は？","Yes or Yes。明日かあさって、午前か午後という2つの選択肢。","実際には了承済みの相手に選択肢を示し、断る・保留する選択も認める。"]],
  'AVG': [
  ['pattern','Yesの現れ方の3パターン（A・B・C）は？','A：はじめに出る。B：まばらに出る。C：最後一気に出る。','100個に当たり3個のくじを例に、順番は分からないことを説明する。'],
  ['volume','1日50コールと120コールの差は、20稼働日で何コール？ Yes率を仮に10%とすると期待されるYesの差は？','1,400コール、140 Yes（期待値）。','(120−50)×20＝1,400。1,400×0.10＝140。Yes率は仮定で、実際の成果は保証されない。'],
@@ -223,7 +234,7 @@ const CONTENT = {
 const isTitleMode=m=>m==='normal'||m==='retry'||m==='spaced';
 const validId=id=>QUESTIONS.some(q=>q.id===id);
 function validSession(s){
- if(!s||!['normal','retry','reverse','reverse-retry','understanding','understanding-retry','output','output-retry','spaced','reverse-spaced','understanding-spaced','output-spaced'].includes(s.mode)||typeof s.date!=='string'||!Number.isFinite(Date.parse(s.date))||!Array.isArray(s.results)||s.results.length<1||s.results.length>QUESTIONS.length||(['normal','reverse','understanding'].includes(s.mode)&&!Object.values(SCOPES).some(scope=>sameIds(s.results,scope())))||new Set(s.results.map(r=>r?.id)).size!==s.results.length)return false;
+ if(!s||!['normal','retry','reverse','reverse-retry','understanding','understanding-retry','output','output-retry','spaced','reverse-spaced','understanding-spaced','output-spaced'].includes(s.mode)||typeof s.date!=='string'||!Number.isFinite(Date.parse(s.date))||!Array.isArray(s.results)||s.results.length<1||s.results.length>QUESTIONS.length||(['normal','reverse','understanding'].includes(s.mode)&&![...Object.values(SCOPES),LEGACY_SCOPE].some(scope=>sameIds(s.results,scope())))||new Set(s.results.map(r=>r?.id)).size!==s.results.length)return false;
  if(isOutputMode(s.mode))return s.results.every(validOutputResult);
  return s.results.every(r=>r&&validId(r.id)&&(isTitleMode(s.mode)?typeof r.ja==='boolean'&&typeof r.en==='boolean'&&typeof r.jaInput==='string'&&typeof r.enInput==='string':typeof r.ok==='boolean'&&typeof r.input==='string'&&(s.mode.startsWith('reverse')?['ja','en'].includes(r.language):CONTENT[r.id].some(c=>c[0]===r.key))));
 }
@@ -231,7 +242,8 @@ const extra=$('extra-quiz'),library=$('library'),extraForm=$('extra-form');
 let extraOrder=[],extraIndex=0,extraResults=[],extraMode='reverse',extraPhase='answer',pending=null;
 const isReverse=()=>extraMode.startsWith('reverse');
 function getContent(r){return CONTENT[r.id].find(c=>c[0]===r.key);}
-function gradeNumber(value,id){const v=String(value).normalize('NFKC').trim().replace(/[\s]/g,'').replace(/[‐‑‒–—―−ー]/g,'-');return id==='AVG'?['avg','平均率','平均率の法則'].includes(v.toLowerCase()):v===id||v===id.slice(2);}
+function mixedNumberGroups(items){return items.some(r=>r.id.startsWith('8-'))&&items.some(r=>r.id.startsWith('5-'));}
+function gradeNumber(value,id,allowShort=true){const v=String(value).normalize('NFKC').trim().replace(/[\s]/g,'').replace(/[‐‑‒–—―−ー]/g,'-');return id==='AVG'?['avg','平均率','平均率の法則'].includes(v.toLowerCase()):v===id||(allowShort&&v===id.slice(2));}
 function startExtra(kind,missed){
  extraMode=kind;extraIndex=0;extraResults=[];
  extraOrder=shuffle(missed?missed.map(r=>({id:r.id,language:r.language,key:r.key})):selectedQuestions().map(q=>kind==='reverse'?{id:q.id,language:Math.random()<.5?'ja':'en'}:{id:q.id,key:CONTENT[q.id][Math.floor(Math.random()*CONTENT[q.id].length)][0]}));
@@ -244,7 +256,7 @@ function renderExtraQuestion(){
  $('extra-progress-label').textContent=`${extraMode.endsWith('spaced')?'REVIEW':extraMode.endsWith('retry')?'RETRY':'QUESTION'} ${String(extraIndex+1).padStart(2,'0')} / ${String(extraOrder.length).padStart(2,'0')}`;
  $('extra-mode-label').textContent=reverse?'REVERSE RECALL / 逆引き暗記':'UNDERSTANDING / 内容理解';
  $('extra-title').textContent=reverse?q[r.language]:getContent(r)[1];$('extra-subtitle').textContent=reverse?'このタイトルのSystem番号・識別子は？':`${q.id}　${q.ja} / ${q.en}`;
- $('reverse-field').hidden=!reverse;$('reverse-input').placeholder='例：8-1 または 1 / AVG';$('understanding-field').hidden=reverse;
+ $('reverse-field').hidden=!reverse;$('reverse-input').placeholder=mixedNumberGroups(extraOrder)?'例：8-1 / 5-1 / AVG':extraOrder.some(r=>r.id.startsWith('5-'))?'例：5-1 または 1':'例：8-1 または 1 / AVG';$('understanding-field').hidden=reverse;
  for(const id of ['reverse-input','understanding-input']){$(id).readOnly=false;$(id).classList.remove('good','bad');}
  $('extra-submit').hidden=false;$('extra-submit').textContent=reverse?'解答する':'模範解答を確認';$('extra-feedback').hidden=true;$('extra-self-grade').hidden=true;$('extra-next').hidden=true;$('extra-answer').replaceChildren();extraProgress(extraIndex);window.scrollTo(0,0);$('extra-title').focus({preventScroll:true});
 }
@@ -260,7 +272,7 @@ function extraFinalize(ok){
  if(isReverse())$('reverse-input').classList.add(ok?'good':'bad');$('extra-self-grade').hidden=true;$('extra-next').hidden=false;$('extra-next').textContent=extraIndex+1===extraOrder.length?'トップに戻る':'次の問題へ →';extraProgress(extraIndex+1);
 }
 extraForm.addEventListener('submit',e=>{e.preventDefault();if(extra.hidden||extraPhase!=='answer')return;const r=extraOrder[extraIndex],input=$(isReverse()?'reverse-input':'understanding-input');pending={...r,input:input.value};extraPhase='reveal';input.readOnly=true;$('extra-submit').hidden=true;$('extra-feedback').hidden=false;$('extra-answer').replaceChildren(extraAnswerBlock(pending,extraMode));const verdict=$('extra-verdict');verdict.className='verdict';
- if(isReverse())extraFinalize(gradeNumber(pending.input,r.id));else if(!pending.input.trim())extraFinalize(false);else{verdict.textContent='模範解答を確認';$('extra-self-grade').hidden=false;}
+ if(isReverse())extraFinalize(gradeNumber(pending.input,r.id,!mixedNumberGroups(extraOrder)));else if(!pending.input.trim())extraFinalize(false);else{verdict.textContent='模範解答を確認';$('extra-self-grade').hidden=false;}
  verdict.focus({preventScroll:true});verdict.scrollIntoView({block:'nearest'});
 });
 $('grade-correct').addEventListener('click',()=>extraFinalize(true));$('grade-wrong').addEventListener('click',()=>extraFinalize(false));

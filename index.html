@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101c2e">
 <title>System Quiz | System Training</title>
-<link rel="stylesheet" href="style.css?v=2.0.0-rc.1">
-<script src="output-data.js?v=2.0.0-rc.1" defer></script>
-<script src="app.js?v=2.0.0-rc.1" defer></script>
+<link rel="stylesheet" href="style.css?v=2.0.0">
+<script src="output-data.js?v=2.0.0" defer></script>
+<script src="app.js?v=2.0.0" defer></script>
 </head>
 <body>
 <main class="shell">
-  <header class="brand"><span class="logo" aria-hidden="true">S</span><div><span class="brand-name">SYSTEM QUIZ</span><span class="brand-sub">経営者の考え方</span></div><div class="brand-meta"><span class="tag">9 / 14 項目</span><span class="version">v2.0.0-rc.1</span></div></header>
+  <header class="brand"><span class="logo" aria-hidden="true">S</span><div><span class="brand-name">SYSTEM QUIZ</span><span class="brand-sub">経営者の考え方</span></div><div class="brand-meta"><span class="tag">14 項目</span><span class="version">v2.0.0</span></div></header>
   <section id="home" class="panel home" aria-labelledby="home-title">
     <p class="eyebrow">RECALL TRAINING</p>
     <h1 id="home-title" tabindex="-1">Systemを<br>自分のものに。</h1>
@@ -19,9 +19,9 @@
     <section class="scope-section" aria-labelledby="scope-title">
       <p class="eyebrow">STUDY SCOPE / 学習範囲</p><h2 id="scope-title">学習する範囲を選択</h2>
       <label class="small muted" for="study-scope">クイズ・アウトプット練習の範囲</label>
-      <select id="study-scope"><option value="eight">8 Steps（8項目）</option><option value="average">平均率の法則（1項目）</option><option value="all">登録済み全項目（9項目）</option><option disabled>5 Steps（資料確認待ち）</option></select>
+      <select id="study-scope"><option value="eight">8 Steps（8項目）</option><option value="five">5 Steps（5項目）</option><option value="average">平均率の法則（1項目）</option><option value="all">全14項目</option></select>
       <p id="scope-summary" class="small muted" aria-live="polite"></p>
-      <p class="small muted scope-note">平均率の法則は練習用の識別子「AVG」で出題します。5 Stepsは未登録です（全14項目のうち9項目）。</p>
+      <p class="small muted scope-note">平均率の法則は練習用の識別子「AVG」で出題します。8 Stepsと5 Stepsの混合出題では、逆引きの番号を8-1・5-1のように入力してください。</p>
     </section>
     <section class="mode-section" aria-labelledby="mode-title">
       <p class="eyebrow">TRAINING MODE / 学習モード</p><h2 id="mode-title">学習モードを選択</h2>
@@ -29,9 +29,9 @@
       <button type="button" id="start-reverse" class="mode-card"><span class="mode-icon" aria-hidden="true">02</span><span class="mode-copy"><small>REVERSE RECALL</small><b>逆引き暗記</b><span>日本語または英語タイトルから番号を回答</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
       <button type="button" id="start-understanding" class="mode-card"><span class="mode-icon" aria-hidden="true">03</span><span class="mode-copy"><small>UNDERSTANDING</small><b>内容理解</b><span>重要な考え方を記述し、模範解答で自己採点</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
       <button type="button" id="start-output" class="mode-card"><span class="mode-icon" aria-hidden="true">04</span><span class="mode-copy"><small>OUTPUT TRAINING</small><b>アウトプット練習</b><span>話す順番・ノート記入・例え話を声に出して練習</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
-      <button type="button" id="open-library" class="mode-card"><span class="mode-icon" aria-hidden="true">05</span><span class="mode-copy"><small>STUDY LIBRARY</small><b>学習資料一覧</b><span>登録済み全項目のタイトル・解説・重要ポイント</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
+      <button type="button" id="open-library" class="mode-card"><span class="mode-icon" aria-hidden="true">05</span><span class="mode-copy"><small>STUDY LIBRARY</small><b>学習資料一覧</b><span>全14項目のタイトル・解説・重要ポイント</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
       <button type="button" id="open-dashboard" class="mode-card"><span class="mode-icon" aria-hidden="true">06</span><span class="mode-copy"><small>LEARNING DASHBOARD</small><b>学習管理・間隔反復</b><span id="dashboard-summary">学習の進捗と復習予定を確認</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
-      <p class="small muted">選択した範囲から重複なく出題します。学習資料一覧・学習管理は登録済み全項目を表示します。</p>
+      <p class="small muted">選択した範囲から重複なく出題します。学習資料一覧・学習管理は全14項目を表示します。</p>
     </section>
     <div id="last" class="last" hidden aria-live="polite"></div>
     <section class="history-section" aria-labelledby="history-title">
@@ -94,8 +94,8 @@
     <section class="dash-section"><p class="eyebrow">REVIEW PLAN</p><h2>復習予定・苦手分析</h2><p class="small muted">選択したモードの問題ごとの次回復習日と直近の結果。復習日はこの端末の暦日で計算します。</p><div id="dash-plan"></div></section>
     <p class="small muted">集計・復習予定は保存済みの最新100セットに基づきます。端末間の同期や通知はありません。</p>
   </section>
-  <footer>System / 8 Steps + 平均率の法則 · 記述式トレーニング</footer>
+  <footer>System / 8 Steps + 5 Steps + 平均率の法則 · 記述式トレーニング</footer>
 </main>
-<!-- System Quiz v2.0.0-rc.1 -->
+<!-- System Quiz v2.0.0 -->
 </body>
 </html>
