@@ -52,6 +52,13 @@ const DEFINITIONS=[
  {id:'8 Steps',answer:'良い経営者の習慣',aliases:['よい経営者の習慣','いい経営者の習慣','良い経営者の習慣です','良い経営者が持つ習慣','良い経営者が行っている習慣'],explanation:'8 Stepsは、良い経営者が自然に行っている習慣を8つにまとめたもの。',points:['良い経営者：売上を立てられる人（ノートの説明）。','考え方を日々の習慣にする。']},
  {id:'5 Steps',answer:'相手のインパルスを上げるコミュニケーションツール',aliases:['相手のインパルスを高めるコミュニケーションツール','相手のインパルスをあげるコミュニケーションツール','相手のインパルスを上げるコミュニケーションのツール'],explanation:'5 Stepsは、相手のインパルス（衝動・心がグッと動く瞬間）を上げるコミュニケーションツール。',points:['イントロダクション → ショートストーリー → ヒアリング → プレゼンテーション → クローズ。','実際の会話では相手の意思と同意を尊重する。']}
 ];
+const isVocabMode=m=>typeof m==='string'&&/^vocab-(meaning|term)(?:-retry|-spaced)?$/.test(m);
+const vocabFor=id=>VOCABULARY.find(v=>v.id===id);
+const vocabDirection=m=>m.startsWith('vocab-term')?'term':'meaning';
+const vocabBase=m=>'vocab-'+vocabDirection(m);
+function vocabPrompt(r,m){const v=vocabFor(r.id);return vocabDirection(m)==='term'?v.answer:`${v.term} とは？`;}
+function gradeVocabTerm(value,id){const v=vocabFor(id),n=x=>normalize(x,'ja').replace(/&/g,'and');return !!v&&!!n(value)&&[v.term,...v.aliases].some(a=>n(a)===n(value));}
+const displayId=id=>vocabFor(id)?.term??id;
 const isDefinitionMode=m=>m==='definition'||m==='definition-retry'||m==='definition-spaced';
 const definitionFor=id=>DEFINITIONS.find(d=>d.id===id);
 function normalizeDefinition(value){return normalize(value,'ja').replace(/(?:良い|よい|いい)(?=経営者)/g,'良い').replace(/(?:上げる|あげる|高める)/g,'上げる').replace(/コミュニケーションのツール/g,'コミュニケーションツール').replace(/(?:です|である|のこと)$/,'');}
@@ -64,7 +71,7 @@ function selectedQuestions(){return SCOPES[selectedScope()]();}
 function refreshScope(){const n=selectedQuestions().length;$('scope-summary').textContent=`${SCOPE_LABELS[selectedScope()]}：1セット${n}問（重複なし・ランダム）`;$('output-all').textContent=`${n}項目をランダムに練習 →`;}
 function sameIds(results,qs){return results.length===qs.length&&qs.every(q=>results.some(r=>r?.id===q.id));}
 const LEGACY_SCOPE=()=>QUESTIONS.filter(q=>q.id.startsWith('8-')||q.id==='AVG');
-function sessionScope(s){if(isDefinitionMode(s.mode))return s.results.map(r=>r.id).sort((a,b)=>b.localeCompare(a)).join('・');for(const [key,scope] of Object.entries(SCOPES))if(sameIds(s.results,scope()))return SCOPE_LABELS[key];if(sameIds(s.results,LEGACY_SCOPE()))return '8 Steps＋平均率の法則（旧9項目）';return `${s.results.length}項目`;}
+function sessionScope(s){if(isVocabMode(s.mode))return `${s.results.length}語`;if(isDefinitionMode(s.mode))return s.results.map(r=>r.id).sort((a,b)=>b.localeCompare(a)).join('・');for(const [key,scope] of Object.entries(SCOPES))if(sameIds(s.results,scope()))return SCOPE_LABELS[key];if(sameIds(s.results,LEGACY_SCOPE()))return '8 Steps＋平均率の法則（旧9項目）';return `${s.results.length}項目`;}
 function sessionLabel(s){return `${modeLabel(s.mode)} / ${sessionScope(s)}`;}
 
 const home=$('home'), quiz=$('quiz'), form=$('answer-form'), ja=$('ja'), en=$('en');
@@ -81,7 +88,7 @@ function loadHistory(){
 function saveHistory(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(history));storageAvailable=true;}catch{storageAvailable=false;}}
 function missedOf(s){return s.results.filter(r=>isTitleMode(s.mode)?!r.ja||!r.en:!r.ok).sort((a,b)=>a.id.localeCompare(b.id));}
 function counts(s){const r=s.results;if(!isTitleMode(s.mode))return {n:r.length,both:r.filter(x=>x.ok).length};return {n:r.length,both:r.filter(x=>x.ja&&x.en).length,j:r.filter(x=>x.ja).length,e:r.filter(x=>x.en).length};}
-function modeLabel(m){return ({definition:'定義暗記','definition-retry':'定義暗記・苦手問題','definition-spaced':'定義暗記・間隔反復',normal:'タイトル暗記',retry:'タイトル暗記・苦手問題',reverse:'逆引き暗記',understanding:'内容理解（自己採点）','reverse-retry':'逆引き・苦手問題','understanding-retry':'内容理解・苦手問題（自己採点）',spaced:'タイトル暗記・間隔反復','reverse-spaced':'逆引き・間隔反復','understanding-spaced':'内容理解・間隔反復（自己採点）','output-spaced':'アウトプット・間隔反復（自己採点）',output:'アウトプット練習（自己採点）','output-retry':'アウトプット・苦手項目（自己採点）'})[m];}
+function modeLabel(m){return ({'vocab-meaning':'単語学習・意味（自己採点）','vocab-term':'単語学習・用語','vocab-meaning-retry':'単語学習・意味（苦手）','vocab-term-retry':'単語学習・用語（苦手）','vocab-meaning-spaced':'単語学習・意味（間隔反復）','vocab-term-spaced':'単語学習・用語（間隔反復）',definition:'定義暗記','definition-retry':'定義暗記・苦手問題','definition-spaced':'定義暗記・間隔反復',normal:'タイトル暗記',retry:'タイトル暗記・苦手問題',reverse:'逆引き暗記',understanding:'内容理解（自己採点）','reverse-retry':'逆引き・苦手問題','understanding-retry':'内容理解・苦手問題（自己採点）',spaced:'タイトル暗記・間隔反復','reverse-spaced':'逆引き・間隔反復','understanding-spaced':'内容理解・間隔反復（自己採点）','output-spaced':'アウトプット・間隔反復（自己採点）',output:'アウトプット練習（自己採点）','output-retry':'アウトプット・苦手項目（自己採点）'})[m];}
 
 function progress(n){$('progress').setAttribute('aria-valuenow',String(n));$('progress-fill').style.width=`${n/order.length*100}%`;}
 function start(items=selectedQuestions(),kind='normal'){
@@ -112,7 +119,7 @@ form.addEventListener('submit',event=>{
   $('next').textContent=index===order.length-1?'トップに戻る':'次の問題へ →';
   verdict.focus({preventScroll:true});verdict.scrollIntoView({block:'nearest'});
 });
-function showHome(){$('dashboard').hidden=true;renderDashSummary();quiz.hidden=true;$('extra-quiz').hidden=true;$('library').hidden=true;$('output').hidden=true;home.hidden=false;window.scrollTo(0,0);$('home-title').focus({preventScroll:true});}
+function showHome(){$('vocabulary').hidden=true;$('dashboard').hidden=true;renderDashSummary();quiz.hidden=true;$('extra-quiz').hidden=true;$('library').hidden=true;$('output').hidden=true;home.hidden=false;window.scrollTo(0,0);$('home-title').focus({preventScroll:true});}
 // 直近セットの間違えた問題を、入力した内容と正解の対比で振り返る。
 function element(tag,className,text){
   const node=document.createElement(tag);
@@ -243,6 +250,7 @@ const CONTENT = {
 const isTitleMode=m=>m==='normal'||m==='retry'||m==='spaced';
 const validId=id=>QUESTIONS.some(q=>q.id===id);
 function validSession(s){
+ if(s&&isVocabMode(s.mode))return typeof s.date==='string'&&Number.isFinite(Date.parse(s.date))&&Array.isArray(s.results)&&s.results.length>=1&&s.results.length<=VOCABULARY.length&&new Set(s.results.map(r=>r?.id)).size===s.results.length&&s.results.every(r=>r&&vocabFor(r.id)&&typeof r.ok==='boolean'&&typeof r.input==='string');
  if(s&&isDefinitionMode(s.mode))return typeof s.date==='string'&&Number.isFinite(Date.parse(s.date))&&Array.isArray(s.results)&&s.results.length>=1&&s.results.length<=DEFINITIONS.length&&(s.mode!=='definition'||s.results.length===DEFINITIONS.length)&&new Set(s.results.map(r=>r?.id)).size===s.results.length&&s.results.every(r=>r&&definitionFor(r.id)&&typeof r.ok==='boolean'&&typeof r.input==='string');
  if(!s||!['normal','retry','reverse','reverse-retry','understanding','understanding-retry','output','output-retry','spaced','reverse-spaced','understanding-spaced','output-spaced'].includes(s.mode)||typeof s.date!=='string'||!Number.isFinite(Date.parse(s.date))||!Array.isArray(s.results)||s.results.length<1||s.results.length>QUESTIONS.length||(['normal','reverse','understanding'].includes(s.mode)&&![...Object.values(SCOPES),LEGACY_SCOPE].some(scope=>sameIds(s.results,scope())))||new Set(s.results.map(r=>r?.id)).size!==s.results.length)return false;
  if(isOutputMode(s.mode))return s.results.every(validOutputResult);
@@ -255,23 +263,24 @@ function getContent(r){return CONTENT[r.id].find(c=>c[0]===r.key);}
 function mixedNumberGroups(items){return items.some(r=>r.id.startsWith('8-'))&&items.some(r=>r.id.startsWith('5-'));}
 function gradeNumber(value,id,allowShort=true){const v=String(value).normalize('NFKC').trim().replace(/[\s]/g,'').replace(/[‐‑‒–—―−ー]/g,'-');return id==='AVG'?['avg','平均率','平均率の法則'].includes(v.toLowerCase()):v===id||(allowShort&&v===id.slice(2));}
 function startExtra(kind,missed){
- extraMode=kind;extraIndex=0;extraResults=[];
+ extraMode=kind;extraIndex=0;extraResults=[];$('vocabulary').hidden=true;
  extraOrder=shuffle(missed?missed.map(r=>({id:r.id,language:r.language,key:r.key})):isDefinitionMode(kind)?DEFINITIONS.map(d=>({id:d.id})):selectedQuestions().map(q=>kind==='reverse'?{id:q.id,language:Math.random()<.5?'ja':'en'}:{id:q.id,key:CONTENT[q.id][Math.floor(Math.random()*CONTENT[q.id].length)][0]}));
  if(!extraOrder.length)return;
  home.hidden=true;quiz.hidden=true;library.hidden=true;extra.hidden=false;$('extra-progress').setAttribute('aria-valuemax',extraOrder.length);renderExtraQuestion();
 }
 function extraProgress(n){$('extra-progress').setAttribute('aria-valuenow',n);$('extra-progress-fill').style.width=`${n/extraOrder.length*100}%`;}
 function renderExtraQuestion(){
- extraPhase='answer';pending=null;extraForm.reset();const r=extraOrder[extraIndex],q=QUESTIONS.find(x=>x.id===r.id),reverse=isReverse(),definition=isDefinitionMode(extraMode);
+ extraPhase='answer';pending=null;extraForm.reset();const r=extraOrder[extraIndex],q=QUESTIONS.find(x=>x.id===r.id),reverse=isReverse(),definition=isDefinitionMode(extraMode),vocab=isVocabMode(extraMode);
  $('extra-progress-label').textContent=`${extraMode.endsWith('spaced')?'REVIEW':extraMode.endsWith('retry')?'RETRY':'QUESTION'} ${String(extraIndex+1).padStart(2,'0')} / ${String(extraOrder.length).padStart(2,'0')}`;
- $('extra-mode-label').textContent=definition?'DEFINITION RECALL / 定義暗記':reverse?'REVERSE RECALL / 逆引き暗記':'UNDERSTANDING / 内容理解';
- $('extra-title').textContent=definition?`${r.id}とは何か？`:reverse?q[r.language]:getContent(r)[1];$('extra-subtitle').textContent=definition?'ノートに書く定義を日本語で答えてください。':reverse?'このタイトルのSystem番号・識別子は？':`${q.id}　${q.ja} / ${q.en}`;
+ $('extra-mode-label').textContent=vocab?'VOCABULARY / 単語学習':definition?'DEFINITION RECALL / 定義暗記':reverse?'REVERSE RECALL / 逆引き暗記':'UNDERSTANDING / 内容理解';
+ $('extra-title').textContent=vocab?vocabPrompt(r,extraMode):definition?`${r.id}とは何か？`:reverse?q[r.language]:getContent(r)[1];$('extra-subtitle').textContent=vocab?(vocabDirection(extraMode)==='term'?'この意味に当てはまる用語は？（英語・日本語表記可）':'研修での意味を自分の言葉で答えてください。'):definition?'ノートに書く定義を日本語で答えてください。':reverse?'このタイトルのSystem番号・識別子は？':`${q.id}　${q.ja} / ${q.en}`;
  $('reverse-field').hidden=!reverse;$('reverse-input').placeholder=mixedNumberGroups(extraOrder)?'例：8-1 / 5-1 / AVG':extraOrder.some(r=>r.id.startsWith('5-'))?'例：5-1 または 1':'例：8-1 または 1 / AVG';$('understanding-field').hidden=reverse;
  for(const id of ['reverse-input','understanding-input']){$(id).readOnly=false;$(id).classList.remove('good','bad');}
- $('extra-submit').hidden=false;$('extra-submit').textContent=reverse||definition?'解答する':'模範解答を確認';$('extra-feedback').hidden=true;$('extra-self-grade').hidden=true;$('extra-next').hidden=true;$('extra-answer').replaceChildren();extraProgress(extraIndex);window.scrollTo(0,0);$('extra-title').focus({preventScroll:true});
+ $('extra-submit').hidden=false;$('extra-submit').textContent=reverse||definition||(vocab&&vocabDirection(extraMode)==='term')?'解答する':'模範解答を確認';$('extra-feedback').hidden=true;$('extra-self-grade').hidden=true;$('extra-next').hidden=true;$('extra-answer').replaceChildren();extraProgress(extraIndex);window.scrollTo(0,0);$('extra-title').focus({preventScroll:true});
 }
 function extraExplanation(q){const block=element('div','review-explanation'),ul=element('ul','');for(const p of q.points)ul.append(element('li','',p));block.append(element('h4','','Systemの解説'),element('p','',q.explanation),ul);return block;}
 function extraAnswerBlock(r,kind){
+ if(isVocabMode(kind)){const v=vocabFor(r.id),term=vocabDirection(kind)==='term',wrap=element('div','extra-answer-block');if(term)wrap.append(reviewField('用語',r.input,v.term,gradeVocabTerm(r.input,r.id),'ja'));else{const pair=element('dl','extra-pair');pair.append(element('dt','','あなたの解答'),element('dd','',r.input.trim()||'（未入力）'),element('dt','','模範解答'),element('dd','review-correct',v.answer));wrap.append(pair);}wrap.append(element('p','extra-answer-title',v.term),element('p','',v.answer),extraExplanation(v));return wrap;}
  if(isDefinitionMode(kind)){const d=definitionFor(r.id),wrap=element('div','extra-answer-block');wrap.append(reviewField('定義',r.input,d.answer,gradeDefinition(r.input,r.id),'ja'),extraExplanation(d));return wrap;}
  const q=QUESTIONS.find(x=>x.id===r.id),reverse=kind.startsWith('reverse'),wrap=element('div','extra-answer-block'),pair=element('dl','extra-pair');
  pair.append(element('dt','','あなたの解答'),element('dd','',r.input.trim()?r.input:'（未入力）'),element('dt','',reverse?'正解':'模範解答'),element('dd','review-correct',reverse?q.id:getContent(r)[2]));
@@ -280,18 +289,18 @@ function extraAnswerBlock(r,kind){
 function extraFinalize(ok){
  if(!pending||extraPhase!=='reveal')return;
  pending.ok=ok;extraResults.push({...pending});extraPhase='graded';const v=$('extra-verdict');v.textContent=ok?'○ 正解！':'× 不正解・要復習';v.className='verdict '+(ok?'good':'bad');
- if(isReverse()||isDefinitionMode(extraMode))$(isReverse()?'reverse-input':'understanding-input').classList.add(ok?'good':'bad');$('extra-self-grade').hidden=true;$('extra-next').hidden=false;$('extra-next').textContent=extraIndex+1===extraOrder.length?'トップに戻る':'次の問題へ →';extraProgress(extraIndex+1);
+ if(isReverse()||isDefinitionMode(extraMode)||isVocabMode(extraMode))$(isReverse()?'reverse-input':'understanding-input').classList.add(ok?'good':'bad');$('extra-self-grade').hidden=true;$('extra-next').hidden=false;$('extra-next').textContent=extraIndex+1===extraOrder.length?'トップに戻る':'次の問題へ →';extraProgress(extraIndex+1);
 }
 extraForm.addEventListener('submit',e=>{e.preventDefault();if(extra.hidden||extraPhase!=='answer')return;const r=extraOrder[extraIndex],input=$(isReverse()?'reverse-input':'understanding-input');pending={...r,input:input.value};extraPhase='reveal';input.readOnly=true;$('extra-submit').hidden=true;$('extra-feedback').hidden=false;$('extra-answer').replaceChildren(extraAnswerBlock(pending,extraMode));const verdict=$('extra-verdict');verdict.className='verdict';
- if(isReverse())extraFinalize(gradeNumber(pending.input,r.id,!mixedNumberGroups(extraOrder)));else if(isDefinitionMode(extraMode))extraFinalize(gradeDefinition(pending.input,r.id));else if(!pending.input.trim())extraFinalize(false);else{verdict.textContent='模範解答を確認';$('extra-self-grade').hidden=false;}
+ if(isReverse())extraFinalize(gradeNumber(pending.input,r.id,!mixedNumberGroups(extraOrder)));else if(isDefinitionMode(extraMode))extraFinalize(gradeDefinition(pending.input,r.id));else if(isVocabMode(extraMode)&&vocabDirection(extraMode)==='term')extraFinalize(gradeVocabTerm(pending.input,r.id));else if(!pending.input.trim())extraFinalize(false);else{verdict.textContent='模範解答を確認';$('extra-self-grade').hidden=false;}
  verdict.focus({preventScroll:true});verdict.scrollIntoView({block:'nearest'});
 });
 $('grade-correct').addEventListener('click',()=>extraFinalize(true));$('grade-wrong').addEventListener('click',()=>extraFinalize(false));
 $('extra-next').addEventListener('click',()=>{if(extraPhase!=='graded')return;if(extraIndex+1===extraOrder.length){extraPhase='done';recordSession({date:new Date().toISOString(),mode:extraMode,results:extraResults.map(r=>({...r}))});}else{extraIndex++;renderExtraQuestion();}});
 $('extra-quit').addEventListener('click',()=>{if(window.confirm('途中の解答を破棄してトップに戻りますか？')){extraPhase='done';showHome();}});
 extraForm.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.isComposing||e.keyCode===229))e.preventDefault();});
-function buildExtraReview(s){const missed=missedOf(s),wrap=element('section','review-section');wrap.append(element('p','eyebrow','REVIEW / 復習'),element('h2','review-title','間違えた問題の振り返り'));for(const r of missed){const q=QUESTIONS.find(x=>x.id===r.id),card=element('article','review-card');card.append(element('h3','review-number',r.id),element('p','extra-review-question',isDefinitionMode(s.mode)?`${r.id}とは何か？`:s.mode.startsWith('reverse')?q[r.language]:getContent(r)[1]),extraAnswerBlock(r,s.mode));wrap.append(card);}return wrap;}
-function renderExtraLast(s){const last=$('last'),{n,both}=counts(s),missed=missedOf(s);last.hidden=false;last.replaceChildren();const score=element('p','');score.append(element('strong','',`${both} / ${n}`),document.createTextNode(' 問 正解'));last.append(element('p','eyebrow','LAST RESULT / 今回の結果'),element('p','small muted',sessionLabel(s)),score,element('p','small muted',missed.length?`復習する番号：${missed.map(r=>r.id).join('、')}`:'全問正解です！'));if(missed.length){const b=element('button','secondary retry-button',`苦手問題だけ再出題（${missed.length}問） →`);b.type='button';b.addEventListener('click',()=>startExtra(isDefinitionMode(s.mode)?'definition-retry':s.mode.startsWith('reverse')?'reverse-retry':'understanding-retry',missed));last.append(b,buildExtraReview(s));}}
+function buildExtraReview(s){const missed=missedOf(s),wrap=element('section','review-section');wrap.append(element('p','eyebrow','REVIEW / 復習'),element('h2','review-title','間違えた問題の振り返り'));for(const r of missed){const q=QUESTIONS.find(x=>x.id===r.id),card=element('article','review-card');card.append(element('h3','review-number',displayId(r.id)),element('p','extra-review-question',isVocabMode(s.mode)?vocabPrompt(r,s.mode):isDefinitionMode(s.mode)?`${r.id}とは何か？`:s.mode.startsWith('reverse')?q[r.language]:getContent(r)[1]),extraAnswerBlock(r,s.mode));wrap.append(card);}return wrap;}
+function renderExtraLast(s){const last=$('last'),{n,both}=counts(s),missed=missedOf(s);last.hidden=false;last.replaceChildren();const score=element('p','');score.append(element('strong','',`${both} / ${n}`),document.createTextNode(' 問 正解'));last.append(element('p','eyebrow','LAST RESULT / 今回の結果'),element('p','small muted',sessionLabel(s)),score,element('p','small muted',missed.length?`${isVocabMode(s.mode)?'復習する用語':'復習する番号'}：${missed.map(r=>displayId(r.id)).join('、')}`:'全問正解です！'));if(missed.length){const b=element('button','secondary retry-button',`苦手問題だけ再出題（${missed.length}問） →`);b.type='button';b.addEventListener('click',()=>startExtra(isVocabMode(s.mode)?vocabBase(s.mode)+'-retry':isDefinitionMode(s.mode)?'definition-retry':s.mode.startsWith('reverse')?'reverse-retry':'understanding-retry',missed));last.append(b,buildExtraReview(s));}}
 function openLibrary(){
  const list=$('library-list');list.replaceChildren();
  for(const [key,label,definition,group] of [['eight','8 Steps',DEFINITIONS[0],SCOPES.eight()],['five','5 Steps',DEFINITIONS[1],SCOPES.five()],['average','平均率の法則',null,SCOPES.average()]]){
@@ -359,16 +368,16 @@ function renderOutputLast(s){
 
 
 // v1.4.0: dashboard and calendar-day spaced repetition, derived from existing history.
-const DASH_MODES=['normal','reverse','understanding','output','definition'];
-const DASH_NAMES={definition:'定義暗記',normal:'タイトル暗記',reverse:'逆引き暗記',understanding:'内容理解',output:'アウトプット'};
+const DASH_MODES=['normal','reverse','understanding','output','definition','vocab-meaning','vocab-term'];
+const DASH_NAMES={'vocab-meaning':'単語・意味','vocab-term':'単語・用語',definition:'定義暗記',normal:'タイトル暗記',reverse:'逆引き暗記',understanding:'内容理解',output:'アウトプット'};
 const INTERVALS=[1,3,7,14,30];
 const DAY_MS=86400000;
 function dayNumber(value=new Date()) {const d=new Date(value);return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY_MS);}
 function formatDay(day){const d=new Date(day*DAY_MS);return `${d.getUTCFullYear()}/${String(d.getUTCMonth()+1).padStart(2,'0')}/${String(d.getUTCDate()).padStart(2,'0')}`;}
-function baseMode(m){return isDefinitionMode(m)?'definition':isTitleMode(m)?'normal':isOutputMode(m)?'output':m.startsWith('reverse')?'reverse':'understanding';}
+function baseMode(m){return isVocabMode(m)?vocabBase(m):isDefinitionMode(m)?'definition':isTitleMode(m)?'normal':isOutputMode(m)?'output':m.startsWith('reverse')?'reverse':'understanding';}
 function unitKey(m,r){return [m,r.id,m==='reverse'?r.language:m==='understanding'?r.key:''].join(':');}
-function allUnits(m){if(m==='definition')return DEFINITIONS.map(d=>({id:d.id}));return QUESTIONS.flatMap(q=>m==='reverse'?['ja','en'].map(language=>({id:q.id,language})):m==='understanding'?CONTENT[q.id].map(c=>({id:q.id,key:c[0]})):[{id:q.id}]);}
-function unitLabel(m,r){return m==='definition'?'定義':m==='reverse'?(r.language==='ja'?'日本語タイトル':'英語タイトル'):m==='understanding'?getContent(r)[1]:m==='output'?'全段階のアウトプット':'日本語・英語タイトル';}
+function allUnits(m){if(isVocabMode(m))return VOCABULARY.map(v=>({id:v.id}));if(m==='definition')return DEFINITIONS.map(d=>({id:d.id}));return QUESTIONS.flatMap(q=>m==='reverse'?['ja','en'].map(language=>({id:q.id,language})):m==='understanding'?CONTENT[q.id].map(c=>({id:q.id,key:c[0]})):[{id:q.id}]);}
+function unitLabel(m,r){return isVocabMode(m)?(vocabDirection(m)==='term'?'用語':'意味'):m==='definition'?'定義':m==='reverse'?(r.language==='ja'?'日本語タイトル':'英語タイトル'):m==='understanding'?getContent(r)[1]:m==='output'?'全段階のアウトプット':'日本語・英語タイトル';}
 function reviewSuccess(m,r){return m==='normal'?r.ja&&r.en:m==='output'?r.ok&&!r.stages.some(t=>t.hint):r.ok;}
 function makeSchedule(sessions){
  const map=new Map();
@@ -413,18 +422,25 @@ function renderDashboard(){
  renderDashDetail(schedule,today);
 }
 function renderDashDetail(schedule=makeSchedule(history),today=dayNumber()){
+ $('mastery-title').textContent=isVocabMode($('dash-mode').value)?'用語別の習熟度':'System別の習熟度';
  const m=$('dash-mode').value,regular=history.filter(s=>s.mode===m),trend=$('dash-trend'),mastery=$('dash-mastery'),plan=$('dash-plan');trend.replaceChildren();mastery.replaceChildren();plan.replaceChildren();
  const records=regular.slice(0,12).reverse(),all=aggregate(m,regular.flatMap(s=>s.results)),rate=pct(...all);const metric=element('div','dash-average');metric.append(element('strong','',rate===null?'—':rate+'%'),element('span','small muted',`通常学習 ${regular.length}回の平均${m==='output'?'（段階別）':''}`));trend.append(metric);
  if(records.length){const graph=element('div','trend-chart');graph.setAttribute('role','list');graph.setAttribute('aria-label','通常学習の直近12回の正答率');for(const s of records){const [n,d]=aggregate(m,s.results),v=pct(n,d),col=element('div','trend-col');col.setAttribute('role','listitem');col.setAttribute('aria-label',`${formatDay(dayNumber(s.date))} ${v}% ${n}/${d}`);const track=element('div','trend-track'),bar=element('div','trend-bar');bar.style.height=v+'%';track.append(bar);col.append(element('span','trend-value',v+'%'),track,element('span','trend-date',formatDay(dayNumber(s.date)).slice(5)));graph.append(col);}trend.append(graph,element('p','small muted','直近12回（左から古い順）。苦手問題・間隔反復は平均と推移に含めません。'));}else trend.append(element('p','small muted','このモードの通常学習はまだありません。'));
  const ranked=[];
- for(const q of (m==='definition'?DEFINITIONS.map(d=>({id:d.id,ja:'定義'})):QUESTIONS)){const rs=regular.flatMap(s=>s.results.filter(r=>r.id===q.id)),row=element('div','mastery-row'),heading=element('div','mastery-head');heading.append(element('b','',q.id),element('span','',q.ja));row.append(heading);
+ for(const q of (isVocabMode(m)?VOCABULARY.map(v=>({id:v.id,ja:v.ref})):m==='definition'?DEFINITIONS.map(d=>({id:d.id,ja:'定義'})):QUESTIONS)){const rs=regular.flatMap(s=>s.results.filter(r=>r.id===q.id)),row=element('div','mastery-row'),heading=element('div','mastery-head');heading.append(element('b','',displayId(q.id)),element('span','',q.ja));row.append(heading);
  const metrics=m==='normal'?[['日本語',rs.filter(r=>r.ja).length,rs.length],['英語',rs.filter(r=>r.en).length,rs.length]]:[[m==='output'?'段階別':'正答率',...aggregate(m,rs)]];
  for(const [label,n,d] of metrics){const v=pct(n,d),line=element('div','mastery-line'),track=element('div','mastery-track'),fill=element('div','mastery-fill');fill.style.width=(v??0)+'%';if(v!==null&&v<60)fill.classList.add('low');track.append(fill);line.append(element('span','small muted',label),track,element('span','mastery-rate',v===null?'—':v+'%'),element('span','small muted',`${n}/${d}`));row.append(line);if(d)ranked.push({id:q.id,label,v,n,d});}mastery.append(row);}
- const weakest=ranked.filter(r=>r.v<100).sort((a,b)=>a.v-b.v||b.d-a.d).slice(0,3);const weak=element('div','content-tip',weakest.length?'重点復習：'+weakest.map(r=>`${r.id} ${r.label} ${r.v}%（${r.n}/${r.d}）`).join('、'):ranked.length?'記録済みの通常学習はすべて正解です。':'通常学習の記録ができると苦手項目を表示します。');plan.append(weak);
+ const weakest=ranked.filter(r=>r.v<100).sort((a,b)=>a.v-b.v||b.d-a.d).slice(0,3);const weak=element('div','content-tip',weakest.length?'重点復習：'+weakest.map(r=>`${displayId(r.id)} ${r.label} ${r.v}%（${r.n}/${r.d}）`).join('、'):ranked.length?'記録済みの通常学習はすべて正解です。':'通常学習の記録ができると苦手項目を表示します。');plan.append(weak);
  const units=allUnits(m).map(r=>({r,state:schedule.get(unitKey(m,r))})).sort((a,b)=>(a.state?.due??Infinity)-(b.state?.due??Infinity)||a.r.id.localeCompare(b.r.id));
- for(const {r,state} of units){const row=element('div','plan-row'),copy=element('div','plan-copy');copy.append(element('b','',r.id+' '+unitLabel(m,r)));const status=state?state.due<=today?'復習対象':formatDay(state.due):'未学習';copy.append(element('span','small muted',state?`直近：${state.ok?(m==='output'?'正解（ヒントなし）':'正解'):'要復習'} / ${formatDay(state.day)}${state.due<=today?'・予定 '+formatDay(state.due):''}`:'通常学習で出題されます'));row.append(copy,element('span','plan-status '+(state&&state.due<=today?'due-now':''),status));plan.append(row);}
+ for(const {r,state} of units){const row=element('div','plan-row'),copy=element('div','plan-copy');copy.append(element('b','',displayId(r.id)+' '+unitLabel(m,r)));const status=state?state.due<=today?'復習対象':formatDay(state.due):'未学習';copy.append(element('span','small muted',state?`直近：${state.ok?(m==='output'?'正解（ヒントなし）':'正解'):'要復習'} / ${formatDay(state.day)}${state.due<=today?'・予定 '+formatDay(state.due):''}`:'通常学習で出題されます'));row.append(copy,element('span','plan-status '+(state&&state.due<=today?'due-now':''),status));plan.append(row);}
 }
 $('open-dashboard').addEventListener('click',openDashboard);$('dashboard-back').addEventListener('click',showHome);$('dash-mode').addEventListener('change',()=>renderDashDetail());
 // Refresh the due count when returning to the tab, including after midnight.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderDashSummary();if(!$('dashboard').hidden)renderDashboard();}});
+function vocabItems(){const group=$('vocab-scope').value;return VOCABULARY.filter(v=>group==='all'||v.group===group);}
+function renderVocabulary(){const items=vocabItems(),list=$('vocab-list');$('vocab-count').textContent=`${items.length}語 / 1セット（重複なし・ランダム）`;list.replaceChildren();
+ for(const [group,label] of [['eight','8 Steps'],['five','5 Steps'],['average','平均率の法則']]){const selected=items.filter(v=>v.group===group);if(!selected.length)continue;const section=element('section','library-group library-group-'+group),head=element('div','library-group-head');head.append(element('h2','',label),element('span','library-count',`${selected.length}語`));section.append(head);for(const v of selected){const d=element('details','library-entry'),sum=element('summary','library-summary'),copy=element('div','library-copy');copy.append(element('b','',v.term),element('span','',v.ref));sum.append(copy);const box=element('div','review-explanation');box.append(element('h4','','意味'),element('p','',v.answer),element('p','small muted',v.explanation));d.append(sum,box);section.append(d);}list.append(section);}}
+function openVocabulary(){home.hidden=true;quiz.hidden=true;extra.hidden=true;library.hidden=true;output.hidden=true;$('dashboard').hidden=true;$('vocabulary').hidden=false;renderVocabulary();window.scrollTo(0,0);$('vocab-title').focus({preventScroll:true});}
+$('open-vocabulary').addEventListener('click',openVocabulary);$('library-vocab').addEventListener('click',openVocabulary);$('vocab-back').addEventListener('click',showHome);$('vocab-scope').addEventListener('change',renderVocabulary);
+$('vocab-meaning').addEventListener('click',()=>startExtra('vocab-meaning',vocabItems()));$('vocab-term').addEventListener('click',()=>startExtra('vocab-term',vocabItems()));
 loadHistory();refreshScope();renderLast(history[0]);renderHistory();renderDashSummary();
