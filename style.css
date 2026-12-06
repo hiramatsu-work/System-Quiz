@@ -97,3 +97,6 @@
   .extra-prompt h1{font-size:clamp(21px,5.3vw,25px)}
   .extra-prompt h1.long-prompt,.extra-prompt h1.meaning-prompt{font-size:clamp(19px,4.9vw,23px)}
 }
+
+/* v2.3.0 */
+.pacing-link{text-decoration:none}
