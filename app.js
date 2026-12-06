@@ -269,11 +269,20 @@ function startExtra(kind,missed){
  home.hidden=true;quiz.hidden=true;library.hidden=true;extra.hidden=false;$('extra-progress').setAttribute('aria-valuemax',extraOrder.length);renderExtraQuestion();
 }
 function extraProgress(n){$('extra-progress').setAttribute('aria-valuenow',n);$('extra-progress-fill').style.width=`${n/extraOrder.length*100}%`;}
+// 表示専用。問題・正解データと採点処理には手を加えない。
+function renderPromptTitle(text, meaningPrompt){
+ const title=$('extra-title');
+ title.classList.toggle('meaning-prompt',meaningPrompt);
+ title.classList.toggle('long-prompt',Array.from(text).length>24);
+ // 意味から用語を答えるときは、複数の文を句点で分けて読みやすくする。
+ const sentences=meaningPrompt?text.split(/(?<=。)(?=.)/u):[text];
+ title.replaceChildren(...sentences.map(sentence=>element('span','prompt-sentence',sentence)));
+}
 function renderExtraQuestion(){
  extraPhase='answer';pending=null;extraForm.reset();const r=extraOrder[extraIndex],q=QUESTIONS.find(x=>x.id===r.id),reverse=isReverse(),definition=isDefinitionMode(extraMode),vocab=isVocabMode(extraMode);
  $('extra-progress-label').textContent=`${extraMode.endsWith('spaced')?'REVIEW':extraMode.endsWith('retry')?'RETRY':'QUESTION'} ${String(extraIndex+1).padStart(2,'0')} / ${String(extraOrder.length).padStart(2,'0')}`;
  $('extra-mode-label').textContent=vocab?'VOCABULARY / 単語学習':definition?'DEFINITION RECALL / 定義暗記':reverse?'REVERSE RECALL / 逆引き暗記':'UNDERSTANDING / 内容理解';
- $('extra-title').textContent=vocab?vocabPrompt(r,extraMode):definition?`${r.id}とは何か？`:reverse?q[r.language]:getContent(r)[1];$('extra-subtitle').textContent=vocab?(vocabDirection(extraMode)==='term'?'この意味に当てはまる用語は？（英語・日本語表記可）':'研修での意味を自分の言葉で答えてください。'):definition?'ノートに書く定義を日本語で答えてください。':reverse?'このタイトルのSystem番号・識別子は？':`${q.id}　${q.ja} / ${q.en}`;
+ renderPromptTitle(vocab?vocabPrompt(r,extraMode):definition?`${r.id}とは何か？`:reverse?q[r.language]:getContent(r)[1],vocab&&vocabDirection(extraMode)==='term');$('extra-subtitle').textContent=vocab?(vocabDirection(extraMode)==='term'?'この意味に当てはまる用語は？（英語・日本語表記可）':'研修での意味を自分の言葉で答えてください。'):definition?'ノートに書く定義を日本語で答えてください。':reverse?'このタイトルのSystem番号・識別子は？':`${q.id}　${q.ja} / ${q.en}`;
  $('reverse-field').hidden=!reverse;$('reverse-input').placeholder=mixedNumberGroups(extraOrder)?'例：8-1 / 5-1 / AVG':extraOrder.some(r=>r.id.startsWith('5-'))?'例：5-1 または 1':'例：8-1 または 1 / AVG';$('understanding-field').hidden=reverse;
  for(const id of ['reverse-input','understanding-input']){$(id).readOnly=false;$(id).classList.remove('good','bad');}
  $('extra-submit').hidden=false;$('extra-submit').textContent=reverse||definition||(vocab&&vocabDirection(extraMode)==='term')?'解答する':'模範解答を確認';$('extra-feedback').hidden=true;$('extra-self-grade').hidden=true;$('extra-next').hidden=true;$('extra-answer').replaceChildren();extraProgress(extraIndex);window.scrollTo(0,0);$('extra-title').focus({preventScroll:true});

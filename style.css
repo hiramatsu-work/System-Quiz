@@ -50,3 +50,50 @@
 .library-quiz-button{width:100%;margin:0 0 24px}.library-group{margin:0 0 30px}.library-group+.library-group{padding-top:24px;border-top:1px solid var(--line)}.library-group:last-child{margin-bottom:0}.library-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding-left:12px;border-left:4px solid var(--teal)}.library-group-five .library-group-head{border-left-color:#5476a3}.library-group-average .library-group-head{border-left-color:#9a783e}.library-group-head h2{font-size:21px;line-height:1.4;margin:0}.library-count{font-size:12px;color:var(--muted);white-space:nowrap}.library-definition{background:#f1f8f8;border:1px solid #d7e9e8;border-radius:10px;padding:12px 14px;margin:0 0 16px}.library-group-five .library-definition{background:#f3f6fa;border-color:#e0e7ef}.library-definition-label{font-size:12px;color:var(--muted);line-height:1.7}.library-definition p{font-size:15px;font-weight:700;margin:4px 0 0;line-height:1.7;overflow-wrap:anywhere}.field textarea.good{border-color:var(--good);background:#f2faf7}.field textarea.bad{border-color:var(--bad);background:#fff5f5}
 
 #vocab-title{font-size:28px;margin:18px 0 10px}#vocab-scope{font:inherit;width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink)}#vocab-count{margin-bottom:16px}.mastery-head{flex-wrap:wrap}.mastery-head b{white-space:normal;overflow-wrap:anywhere}.review-number{overflow-wrap:anywhere}
+
+
+/* v2.2.1: 読みやすい日本語の折り返しと長い見出しの調整 */
+.extra-prompt h1{
+  font-size:clamp(22px,5.2vw,32px);
+  line-height:1.55;
+  overflow-wrap:break-word;
+  word-break:normal;
+  line-break:strict;
+  text-wrap:balance;
+}
+.extra-prompt h1.long-prompt{font-size:clamp(20px,4.3vw,28px)}
+.extra-prompt h1.meaning-prompt{font-size:clamp(20px,3.8vw,26px);line-height:1.65}
+.prompt-sentence{display:block;max-width:100%}
+.prompt-sentence+.prompt-sentence{margin-top:.18em}
+/* 英単語は単語単位、和文は禁則処理を優先。狭い画面では非常時の折り返しを許す。 */
+#output-topic,#output-stage-title,.feedback h2,.english,.extra-answer-title,
+.extra-review-question,.library-copy,.library-definition p,.mode-copy,
+.due-copy,.plan-copy,.mastery-head,.review-number,.review-title,
+.extra-prompt .muted,.intro,.scope-note,.review-explanation,.explanation,
+.output-note p,.output-talk p,.extra-answer-block p,.output-stage-review summary{
+  word-break:normal;
+  overflow-wrap:break-word;
+  line-break:strict;
+}
+#output-topic,#output-stage-title,.feedback h2,.english,.extra-review-question,
+.library-copy b,.library-definition p,.review-number,.review-title{
+  text-wrap:balance;
+}
+.extra-prompt .muted,.intro,.scope-note,.review-explanation p,.explanation p,
+.output-note p,.output-talk p,.mode-copy>span{ text-wrap:pretty; }
+/* 対応ブラウザでは日本語の文節・語句を優先して折り返す。 */
+@supports(word-break:auto-phrase){
+  .extra-prompt h1,.extra-prompt .muted,#output-topic,#output-stage-title,
+  .feedback h2,.english,.extra-review-question,.extra-answer-title,
+  .library-copy b,.library-definition p,.review-number,.review-title,
+  .mode-copy>span,.intro,.scope-note,.review-explanation p,.review-explanation li,
+  .explanation p,.explanation li,.output-note p,.output-talk p,.extra-answer-block p,
+  .output-stage-review summary{word-break:auto-phrase}
+}
+/* 長い語句や履歴が親の幅を押し広げないようにする。 */
+.library-copy,.mode-copy,.due-copy,.plan-copy,.mastery-head>*{min-width:0}
+.brand-meta .version,.library-count,.quiz-top .plain{white-space:nowrap}
+@media(max-width:480px){
+  .extra-prompt h1{font-size:clamp(21px,5.3vw,25px)}
+  .extra-prompt h1.long-prompt,.extra-prompt h1.meaning-prompt{font-size:clamp(19px,4.9vw,23px)}
+}
