@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101c2e">
 <title>System Quiz | System Training</title>
-<link rel="stylesheet" href="style.css?v=2.0.0">
-<script src="output-data.js?v=2.0.0" defer></script>
-<script src="app.js?v=2.0.0" defer></script>
+<link rel="stylesheet" href="style.css?v=2.1.0">
+<script src="output-data.js?v=2.1.0" defer></script>
+<script src="app.js?v=2.1.0" defer></script>
 </head>
 <body>
 <main class="shell">
-  <header class="brand"><span class="logo" aria-hidden="true">S</span><div><span class="brand-name">SYSTEM QUIZ</span><span class="brand-sub">経営者の考え方</span></div><div class="brand-meta"><span class="tag">14 項目</span><span class="version">v2.0.0</span></div></header>
+  <header class="brand"><span class="logo" aria-hidden="true">S</span><div><span class="brand-name">SYSTEM QUIZ</span><span class="brand-sub">経営者の考え方</span></div><div class="brand-meta"><span class="tag">14 項目</span><span class="version">v2.1.0</span></div></header>
   <section id="home" class="panel home" aria-labelledby="home-title">
     <p class="eyebrow">RECALL TRAINING</p>
     <h1 id="home-title" tabindex="-1">Systemを<br>自分のものに。</h1>
@@ -31,7 +31,8 @@
       <button type="button" id="start-output" class="mode-card"><span class="mode-icon" aria-hidden="true">04</span><span class="mode-copy"><small>OUTPUT TRAINING</small><b>アウトプット練習</b><span>話す順番・ノート記入・例え話を声に出して練習</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
       <button type="button" id="open-library" class="mode-card"><span class="mode-icon" aria-hidden="true">05</span><span class="mode-copy"><small>STUDY LIBRARY</small><b>学習資料一覧</b><span>全14項目のタイトル・解説・重要ポイント</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
       <button type="button" id="open-dashboard" class="mode-card"><span class="mode-icon" aria-hidden="true">06</span><span class="mode-copy"><small>LEARNING DASHBOARD</small><b>学習管理・間隔反復</b><span id="dashboard-summary">学習の進捗と復習予定を確認</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
-      <p class="small muted">選択した範囲から重複なく出題します。学習資料一覧・学習管理は全14項目を表示します。</p>
+      <button type="button" id="start-definition" class="mode-card"><span class="mode-icon" aria-hidden="true">07</span><span class="mode-copy"><small>DEFINITION RECALL</small><b>定義暗記</b><span>8 Steps・5 Stepsとは何かを回答（全2問）</span></span><span class="mode-arrow" aria-hidden="true">→</span></button>
+      <p class="small muted">定義暗記は学習範囲に関係なく2問出題します。その他のクイズは選択した範囲から重複なく出題します。学習資料一覧・学習管理は全14項目を表示します。</p>
     </section>
     <div id="last" class="last" hidden aria-live="polite"></div>
     <section class="history-section" aria-labelledby="history-title">
@@ -67,7 +68,7 @@
     </form>
     <section id="extra-feedback" class="feedback" hidden aria-live="polite"><div id="extra-verdict" class="verdict" tabindex="-1"></div><div id="extra-answer"></div><div id="extra-self-grade" hidden><p class="small muted">模範解答と比較して、重要なポイントを説明できていたか判断してください。</p><div class="grade-actions"><button type="button" class="secondary" id="grade-correct">○ 正解</button><button type="button" class="secondary grade-wrong" id="grade-wrong">× 不正解・要復習</button></div></div><button type="button" class="primary" id="extra-next" hidden>次の問題へ →</button></section>
   </section>
-  <section id="library" class="panel" hidden aria-labelledby="library-title"><div class="quiz-top"><p class="eyebrow">STUDY LIBRARY</p><button type="button" id="library-back" class="plain">トップへ</button></div><h1 id="library-title" tabindex="-1">学習資料一覧</h1><p class="intro">各項目を開いて、タイトルと重要ポイントを確認できます。</p><div id="library-list"></div></section>
+  <section id="library" class="panel" hidden aria-labelledby="library-title"><div class="quiz-top"><p class="eyebrow">STUDY LIBRARY</p><button type="button" id="library-back" class="plain">トップへ</button></div><h1 id="library-title" tabindex="-1">学習資料一覧</h1><p class="intro">カテゴリごとに定義・タイトル・重要ポイントを確認できます。</p><button type="button" id="library-definition-quiz" class="secondary library-quiz-button">定義暗記クイズへ（全2問） →</button><div id="library-list"></div></section>
   <section id="output" class="panel output-panel" hidden aria-labelledby="output-title">
     <div class="quiz-top"><p class="eyebrow">OUTPUT TRAINING</p><button type="button" id="output-back" class="plain">トップへ</button></div>
     <h1 id="output-title" tabindex="-1">アウトプット練習</h1>
@@ -89,13 +90,13 @@
     <p class="intro">学習の積み重ねを確認し、復習のタイミングを管理しましょう。</p>
     <div id="dash-kpis" class="dash-kpis"></div>
     <section class="dash-section"><p class="eyebrow">SPACED REPETITION</p><h2>今日の復習</h2><p class="small muted">正解で1・3・7・14・30日後へ。要復習は当日、ヒントを使用したアウトプットも要復習です。</p><div id="dash-due"></div><p class="small muted">各モードで1 Systemにつき1問ずつ出題。未学習の問題は通常モードから学習してください。</p></section>
-    <section class="dash-section"><p class="eyebrow">PROGRESS</p><h2>正答率の推移</h2><label class="dash-label" for="dash-mode">学習モード</label><select id="dash-mode"><option value="normal">タイトル暗記</option><option value="reverse">逆引き暗記</option><option value="understanding">内容理解（自己採点）</option><option value="output">アウトプット（自己採点）</option></select><div id="dash-trend"></div></section>
+    <section class="dash-section"><p class="eyebrow">PROGRESS</p><h2>正答率の推移</h2><label class="dash-label" for="dash-mode">学習モード</label><select id="dash-mode"><option value="normal">タイトル暗記</option><option value="reverse">逆引き暗記</option><option value="understanding">内容理解（自己採点）</option><option value="output">アウトプット（自己採点）</option><option value="definition">定義暗記</option></select><div id="dash-trend"></div></section>
     <section class="dash-section"><p class="eyebrow">MASTERY</p><h2>System別の習熟度</h2><p class="small muted">通常学習の累計正答率（アウトプットは段階別）。未学習は「—」。</p><div id="dash-mastery"></div></section>
     <section class="dash-section"><p class="eyebrow">REVIEW PLAN</p><h2>復習予定・苦手分析</h2><p class="small muted">選択したモードの問題ごとの次回復習日と直近の結果。復習日はこの端末の暦日で計算します。</p><div id="dash-plan"></div></section>
     <p class="small muted">集計・復習予定は保存済みの最新100セットに基づきます。端末間の同期や通知はありません。</p>
   </section>
   <footer>System / 8 Steps + 5 Steps + 平均率の法則 · 記述式トレーニング</footer>
 </main>
-<!-- System Quiz v2.0.0 -->
+<!-- System Quiz v2.1.0 -->
 </body>
 </html>
